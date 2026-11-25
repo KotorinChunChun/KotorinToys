@@ -19,13 +19,15 @@ internal sealed class ToolUpdateCoordinator(
         definitions: manager.KnownTools, stopExpected: (tool, state) => manager.StopForReplacement(tool, state),
         preserveSidecars: ReplacementData.Preserve) { }
 
-    public async Task<InstallResult> Run(ToolDefinition tool, string catalog, bool repair = false, bool updateOnly = false)
+    public async Task<InstallResult> Run(ToolDefinition tool, string catalog, bool repair = false, bool updateOnly = false, bool newInstallationOnly = false)
     {
         ToolState? before = null; bool stopped = false, alternate = false;
         InstallResult result;
         try
         {
             var actual = installation(tool);
+            if (newInstallationOnly && MsixPolicy.Installed(actual))
+                return new(tool.Id, "install", "スキップ", "すでに導入済みのため、このアプリのインストールはスキップしました。");
             if (repair && !Version.TryParse(actual.Version, out _)) throw new IOException("修復前の登録版を確認できません。");
             if (repair ? tool.Msix != null || actual.State != "修復が必要" || !actual.Repairable || actual.Directory == null :
                 !MsixPolicy.Installed(actual) && actual.State != "未導入") throw new IOException("導入先と製品識別を確認できません：" + actual.Detail);

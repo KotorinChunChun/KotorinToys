@@ -218,20 +218,27 @@ internal static class Program
             {
                 Task.Run(async () =>
                 {
-                    var tool = ToolCatalog.Load(root).First();
-                    var settings = Path.Combine(fixtures, "detached-settings");
-                    using var closing = new CancellationTokenSource();
-                    var wait = ToolUpdateJob.Start(root, settings, [tool], new(1, []), closing.Token);
-                    closing.Cancel();
-                    try { await wait; }
-                    catch (OperationCanceledException) { }
-                    var directory = Directory.GetDirectories(Path.Combine(settings, "tool-updates")).Single();
-                    var receipt = Path.Combine(directory, "result.json");
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                    while (!File.Exists(receipt)) await Task.Delay(50, timeout.Token);
-                    var report = SelfUpdateFiles.Read<ToolUpdateReport>(receipt);
-                    Check(report.Finished && report.Results is [{ State: "失敗" }],
-                        "画面側の待機を取り消しても別プロセスが配布定義を検証し、結果を保存する");
+                    var tools = ToolCatalog.Load(root).Take(2).ToArray();
+                    foreach (string operation in new[] { "install", "update" })
+                    {
+                        var settings = Path.Combine(fixtures, "detached-settings-" + operation);
+                        using var closing = new CancellationTokenSource();
+                        var wait = ToolUpdateJob.Start(root, settings, tools, new(1, []), closing.Token, operation);
+                        closing.Cancel();
+                        try { await wait; }
+                        catch (OperationCanceledException) { }
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                        var report = ToolUpdateJob.Latest(settings);
+                        while (report?.Finished != true || ToolUpdateJob.IsRunning(settings))
+                        {
+                            await Task.Delay(50, timeout.Token);
+                            report = ToolUpdateJob.Latest(settings);
+                        }
+                        Check(report.Operation == operation &&
+                            report.Results.Select(result => result.Id).SequenceEqual(tools.Select(tool => tool.Id)) &&
+                            report.Results.All(result => result.Operation == operation && result.State == "失敗"),
+                            "画面側の待機を取り消しても別プロセスが導入・更新それぞれの結果を全件保存する");
+                    }
                 }).GetAwaiter().GetResult();
                 return 0;
             }

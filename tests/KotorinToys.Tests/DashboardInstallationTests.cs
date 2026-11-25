@@ -17,6 +17,7 @@ internal static class DashboardInstallationTests
         var calls = new List<(string Id, string Operation, ReleaseCatalog? Catalog)>();
         var batches = new List<string[]>();
         TaskCompletionSource? gate = null;
+        TaskCompletionSource<InstallResult[]>? worker = null;
         async Task<PublicRelease> Fetch(ToolDefinition tool, ReleasePackage? fallback, CancellationToken token)
         {
             requests++; if (gate != null) await gate.Task.WaitAsync(token);
@@ -29,7 +30,13 @@ internal static class DashboardInstallationTests
                 calls.Add((targets.Single().Id, "update", releases));
                 return Task.FromResult<InstallResult[]>([new(targets.Single().Id, "update", "成功", "検証済み")]);
             },
-            showBatchInstaller: (ids, _) => batches.Add(ids),
+            runInstalls: (targets, releases, _) =>
+            {
+                var ids = targets.Select(tool => tool.Id).ToArray();
+                check(ids.SequenceEqual(releases.Packages.Select(p => p.Package.Id)), "インストール対象に対応する固定配布だけを渡す");
+                batches.Add(ids);
+                return worker?.Task ?? Task.FromResult(ids.Select(id => new InstallResult(id, "install", "成功", "検証済み")).ToArray());
+            },
             showInstaller: (_, _) => advanced++, notify: notices.Add, fileExists: _ => true,
             executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")));
         form.CreateControl(); form.PerformLayout();
@@ -42,16 +49,27 @@ internal static class DashboardInstallationTests
         check(grid.SelectedRows.Count == 2 && form.Controls.Find("installSelected", true).Single().Enabled &&
             !form.Controls.Find("start", true).Single().Enabled && !form.Controls.Find("uninstallSelected", true).Single().Enabled,
             "状態更新後も複数選択を保持し、単体操作を無効にする");
-        Pump(form.OpenToolInstallation("install"));
+        worker = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var batch = form.OpenToolInstallation("install");
+        var started = DateTime.UtcNow.AddSeconds(10);
+        while (batches.Count == 0 && !batch.IsCompleted && DateTime.UtcNow < started) { Application.DoEvents(); Thread.Sleep(1); }
         check(batches.Count == 1 && batches[0].SequenceEqual(tools.Take(2).Select(t => t.Id)) && calls.Count == 0 && advanced == 0,
-            "一覧のインストール操作は選択中の2件だけをまとめて渡す");
-        grid.Rows[1].Selected = false;
+            "一覧から選んだ2件を導入画面を開かずまとめて渡す");
+        var status = form.Controls.Find("toolUpdateStatus", true).Single();
+        check(!batch.IsCompleted && grid.Enabled && !form.Controls.Find("installSelected", true).Single().Enabled &&
+            status.Text.Contains("バックグラウンドでインストール中"), "処理中も一覧の選択を許可し、二重処理は無効にする");
+        grid.CurrentCell = grid.Rows[2].Cells[0];
+        Pump(form.OpenToolInstallation("install"));
+        worker.SetResult([new(tools[0].Id, "install", "失敗", "終了コード：7"), new(tools[1].Id, "install", "成功", "検証済み")]);
+        Pump(batch); worker = null;
+        check(batches.Count == 1 && status.Text.Contains("失敗 1件 / 成功 1件") &&
+            grid.Rows[0].Cells["detail"].ToolTipText.Contains("終了コード：7"), "個別の失敗理由と全体結果を一覧に表示する");
+        grid.CurrentCell = grid.Rows[0].Cells[0];
         gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = form.OpenToolInstallation("install");
         Pump(form.OpenToolInstallation("install")); grid.CurrentCell = grid.Rows[1].Cells[0];
         gate.SetResult(); Pump(pending); gate = null;
-        check(calls.Count == 1 && calls[0].Id == tools[0].Id && calls[0].Operation == "install" &&
-            calls[0].Catalog?.Packages.Any(p => p.Package.Id == tools[0].Id) == true && advanced == 0,
+        check(batches.Count == 2 && batches[1].SequenceEqual([tools[0].Id]) && calls.Count == 0 && advanced == 0,
             "インストールは通信中の選択変更・二重操作に影響されず元の1件へ進む");
         grid.CurrentCell = grid.Rows[0].Cells[0];
         actual[tools[0].Id] = new("導入済み", "0.0.1", null, "fixture.exe", "test-uninstaller.exe");
@@ -59,28 +77,28 @@ internal static class DashboardInstallationTests
         grid.Rows[1].Selected = true;
         check(!form.Controls.Find("installSelected", true).Single().Enabled, "導入済みと未導入の混在時は一括インストールを無効にする");
         Pump(form.OpenToolInstallation("install"));
-        check(batches.Count == 1, "混在した選択を暗黙に更新または導入しない");
+        check(batches.Count == 2, "混在した選択を暗黙に更新または導入しない");
         grid.Rows[1].Selected = false;
         check(form.Controls.Find("updateSelected", true).Single().Enabled && form.Controls.Find("uninstallSelected", true).Single().Enabled,
             "導入済み・新公開版ありでアップデートと削除が有効");
         Pump(form.OpenToolInstallation("update"));
-        check(calls.Count == 2 && calls[1].Operation == "update", "メインのアップデートは選択アプリを更新する");
+        check(calls.Count == 1 && calls[0].Operation == "update", "メインのアップデートは選択アプリを更新する");
         int before = requests;
         Pump(form.OpenToolInstallation("uninstall"));
-        check(calls.Count == 3 && calls[2].Operation == "uninstall" && requests == before, "削除は公開版取得不要で選択製品の削除へ進む");
+        check(calls.Count == 2 && calls[1].Operation == "uninstall" && requests == before, "削除は公開版取得不要で選択製品の削除へ進む");
         actual[tools[0].Id] = actual[tools[0].Id] with { Uninstaller = null };
         Pump(form.OpenToolInstallation("uninstall"));
-        check(calls.Count == 3 && !form.Controls.Find("uninstallSelected", true).Single().Enabled, "削除プログラムが消えた場合は実行前の再検出で中止");
+        check(calls.Count == 2 && !form.Controls.Find("uninstallSelected", true).Single().Enabled, "削除プログラムが消えた場合は実行前の再検出で中止");
         actual[tools[0].Id] = actual[tools[0].Id] with { Version = catalog.Packages[0].Package.Version };
         Pump(form.RefreshAll()); before = requests;
         Pump(form.OpenToolInstallation("update"));
-        check(calls.Count == 3 && requests == before && !form.Controls.Find("updateSelected", true).Single().Enabled,
+        check(calls.Count == 2 && requests == before && !form.Controls.Find("updateSelected", true).Single().Enabled,
             "同版の無効ボタン相当の直接呼出しでも更新を開始しない");
         grid.CurrentCell = grid.Rows[3].Cells[0];
         Pump(form.OpenToolInstallation("install"));
-        check(calls.Count == 3 && notices.Last().Contains("未公開") && grid.Rows[3].Cells["detail"].ToolTipText.Contains("未公開") == true, "未公開の導入拒否理由は通知と対象行の詳細で確認できる");
+        check(calls.Count == 2 && notices.Last().Contains("未公開") && grid.Rows[3].Cells["detail"].ToolTipText.Contains("未公開") == true, "未公開の導入拒否理由は通知と対象行の詳細で確認できる");
         Pump(form.OpenInstallation(false));
-        check(advanced == 1 && calls.Count == 3, "詳細設定は単体操作と別の入口へ接続");
+        check(advanced == 1 && calls.Count == 2, "詳細設定は単体操作と別の入口へ接続");
         var selected = form.Controls.Find("selectedActions", true).Single();
         var host = form.Controls.Find("hostActions", true).Single();
         check(new[] { "installSelected", "updateSelected", "uninstallSelected", "manual" }.All(name => form.Controls.Find(name, true).Single().Parent == selected) &&
@@ -93,7 +111,16 @@ internal static class DashboardInstallationTests
         var runningElsewhere = new ToolState("確認できない", 123, "別の配置", RunningExecutable: @"C:\開発\LiveTextMarker.exe");
         using var replace = new Dashboard(root, detectInstallation: _ => previous, executionCheck: (_, _) => Task.FromResult(runningElsewhere),
             releaseCheck: (_, package, _) => { autoChecks++; return Task.FromResult(new PublicRelease(package, package != null, false, "fixture")); },
-            showToolInstaller: (_, operation, _) => operations.Add(operation), notify: notices.Add, fileExists: _ => true);
+            runInstalls: (targets, _, _) =>
+            {
+                operations.Add("install");
+                return Task.FromResult<InstallResult[]>([new(targets.Single().Id, "install", "成功", "検証済み")]);
+            },
+            runUpdates: (targets, _, _, _) =>
+            {
+                operations.Add("update");
+                return Task.FromResult<InstallResult[]>([new(targets.Single().Id, "update", "成功", "検証済み")]);
+            }, notify: notices.Add, fileExists: _ => true);
         replace.CreateControl(); var replaceGrid = (DataGridView)replace.Controls.Find("toolTable", true).Single();
         replaceGrid.CurrentCell = replaceGrid.Rows[0].Cells[0];
         check(replace.Controls.Find("installSelected", true).Single().Enabled, "未確認の実行状態と公開版でも導入の自動確認を開始できる");
@@ -143,7 +170,7 @@ internal static class DashboardInstallationTests
             detectInstallation: tool => actual[Array.FindIndex(tools, t => t.Id == tool.Id)],
             releaseCheck: (_, package, _) => Task.FromResult(new PublicRelease(package, package != null, false, "fixture")),
             executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")), fileExists: _ => true,
-            showToolInstaller: (_, _, _) => installerDialogs++, showBatchInstaller: (_, _) => installerDialogs++, notify: notices.Add,
+            showToolInstaller: (_, _, _) => installerDialogs++, notify: notices.Add,
             confirmUpdates: message => { confirmations.Add(message); return approve; },
             runUpdates: (targets, _, _, _) =>
             {

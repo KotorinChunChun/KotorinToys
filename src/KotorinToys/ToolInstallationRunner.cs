@@ -3,7 +3,7 @@ namespace KotorinToys;
 // 対象ごとに取得と実行を完結させ、未対応製品や1件の失敗を他製品へ波及させない。
 internal sealed class ToolInstallationRunner(ToolManager manager,
     Func<ReleaseCatalog, ToolDefinition, IProgress<string>?, CancellationToken, Task<string>>? prepare = null,
-    Func<ToolDefinition, string, string?, CancellationToken, Task<InstallResult>>? execute = null)
+    Func<ToolDefinition, string, string?, CancellationToken, Task<InstallResult>>? execute = null, bool newInstallationOnly = false)
 {
     internal static bool HasPublicInstaller(ToolDefinition tool) =>
         tool.Msix != null || tool.DistributionStatus == "published" || TranscriptionDistribution.Supports(tool);
@@ -91,6 +91,6 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
     {
         var adapter = new InstallerAdapter(manager);
         return (await new InstallationQueue(adapter, new ToolUpdateCoordinator(manager, adapter))
-            .Run([tool], operation, path, cancellation: cancellation)).Single();
+            .Run([tool], operation, path, cancellation: cancellation, newInstallationOnly: newInstallationOnly)).Single();
     }
 }

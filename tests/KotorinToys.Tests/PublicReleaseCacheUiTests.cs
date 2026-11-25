@@ -43,7 +43,8 @@ internal static class PublicReleaseCacheUiTests
             int invoked = 0; string details = ""; var notices = new List<string>();
             using var form = new Dashboard(root, releaseCheck: (_, fallback, _) => Task.FromResult(Limited(fallback)),
                 detectInstallation: Missing, executionCheck: (t, _) => Stopped(t), fileExists: _ => false,
-                showToolInstaller: (_, _, _) => invoked++, notify: notices.Add, showDetails: (_, text) => details = text);
+                runInstalls: (_, _, _) => { invoked++; return Task.FromResult<InstallResult[]>([]); },
+                notify: notices.Add, showDetails: (_, text) => details = text);
             form.CreateControl(); form.PerformLayout(); Pump(form.RefreshAll());
             var grid = Find<DataGridView>(form, "toolTable");
             grid.CurrentCell = grid.Rows.Cast<DataGridViewRow>().Single(r => r.Cells["tool"].Value?.ToString() == tool.Name).Cells["detail"];

@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 namespace KotorinToys;
 
-internal sealed record ToolUpdateRequest(string Root, ToolDefinition[] Tools, ReleaseCatalog Catalog);
-internal sealed record ToolUpdateReport(string Id, bool Finished, InstallResult[] Results);
+internal sealed record ToolUpdateRequest(string Root, ToolDefinition[] Tools, ReleaseCatalog Catalog, string Operation = "update");
+internal sealed record ToolUpdateReport(string Id, bool Finished, InstallResult[] Results, string Operation = "update");
 
 internal static class ToolUpdateJob
 {
@@ -35,21 +35,22 @@ internal static class ToolUpdateJob
     }
 
     internal static async Task<InstallResult[]> Start(string root, string settings, IReadOnlyList<ToolDefinition> tools,
-        ReleaseCatalog catalog, CancellationToken cancellation)
+        ReleaseCatalog catalog, CancellationToken cancellation, string operation = "update")
     {
         cancellation.ThrowIfCancellationRequested();
+        if (operation is not ("install" or "update")) throw new IOException("未対応のバックグラウンド操作です。");
         var directory = DirectoryFor(settings);
         var job = PathSafety.Resolve(directory, Guid.NewGuid().ToString("N"));
         var id = Path.GetFileName(job);
         var request = PathSafety.Resolve(job, "request.json");
         var definitions = tools.Select(tool => tool with { ToolRoot = tool.ToolRoot.Replace('\\', '/') }).ToArray();
-        SelfUpdateFiles.Write(request, new ToolUpdateRequest(root, definitions, catalog));
-        var executable = Environment.ProcessPath ?? throw new IOException("更新プロセスの実行ファイルが見つかりません。");
+        SelfUpdateFiles.Write(request, new ToolUpdateRequest(root, definitions, catalog, operation));
+        var executable = Environment.ProcessPath ?? throw new IOException("バックグラウンド処理の実行ファイルが見つかりません。");
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppContext.BaseDirectory };
         start.ArgumentList.Add("--tool-update-job");
         start.ArgumentList.Add(settings);
         start.ArgumentList.Add(id);
-        using var worker = Process.Start(start) ?? throw new IOException("バックグラウンド更新を開始できません。");
+        using var worker = Process.Start(start) ?? throw new IOException("バックグラウンド処理を開始できません。");
         await worker.WaitForExitAsync(cancellation);
         return SelfUpdateFiles.Read<ToolUpdateReport>(PathSafety.Resolve(job, "result.json"), MaxReportBytes).Results;
     }
@@ -67,29 +68,33 @@ internal static class ToolUpdateJob
         ToolUpdateRequest? request = null;
         InstallResult[] results = [];
         FileStream? lease = null;
+        string operation = "update";
         try
         {
             request = SelfUpdateFiles.Read<ToolUpdateRequest>(PathSafety.Resolve(job, "request.json"), MaxReportBytes);
-            // 同じ操作の再実行や、このユーザーの並列更新を受け付けない。
+            // 同じ操作の再実行や、このユーザーの並列導入・更新を受け付けない。
             lease = Lease(directory);
+            if (request.Operation == "install") operation = "install";
+            SelfUpdateFiles.Write(resultPath, new ToolUpdateReport(id, false, [], operation));
+            SelfUpdateFiles.Write(PathSafety.Resolve(directory, "latest.json"), id);
+            if (request.Operation is not ("install" or "update")) throw new IOException("未対応のバックグラウンド操作です。");
             if (!Path.IsPathFullyQualified(request.Root)) throw new IOException("アプリ一覧の参照先が不正です。");
             OnlineToolCatalog.Validate(request.Tools, request.Root, OnlineToolCatalog.MaximumTools);
             ReleaseDownloader.Validate(request.Catalog, request.Tools);
             if (request.Tools.Length != request.Catalog.Packages.Length ||
                 request.Tools.Any(tool => ToolInstallationRunner.PublicReason(tool, request.Catalog) != null))
-                throw new IOException("更新対象と公開配布情報が一致しません。");
+                throw new IOException("操作対象と公開配布情報が一致しません。");
 
-            SelfUpdateFiles.Write(resultPath, new ToolUpdateReport(id, false, []));
-            SelfUpdateFiles.Write(PathSafety.Resolve(directory, "latest.json"), id);
             var manager = new ToolManager(request.Root, fixedTools: request.Tools);
-            results = await new ToolInstallationRunner(manager).Run(request.Tools, "update", request.Catalog, null);
+            results = await new ToolInstallationRunner(manager, newInstallationOnly: operation == "install")
+                .Run(request.Tools, operation, request.Catalog, null);
         }
         catch (Exception ex)
         {
-            results = request?.Tools?.Select(t => new InstallResult(t.Id, "update", "失敗", ex.Message)).ToArray()
-                ?? [new("", "update", "失敗", ex.Message)];
+            results = request?.Tools?.Select(t => new InstallResult(t.Id, operation, "失敗", ex.Message)).ToArray()
+                ?? [new("", operation, "失敗", ex.Message)];
         }
-        try { SelfUpdateFiles.Write(resultPath, new ToolUpdateReport(id, true, results)); }
+        try { SelfUpdateFiles.Write(resultPath, new ToolUpdateReport(id, true, results, operation)); }
         finally { lease?.Dispose(); }
         return results.All(result => result.State is "成功" or "スキップ") ? 0 : 1;
     }

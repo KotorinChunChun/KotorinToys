@@ -37,19 +37,21 @@ internal sealed partial class Dashboard
                 !releases[i].Confirmed || releases[i].Package == null ? ReleaseProblems.Explanation(releases[i]) : null,
                 startupSnapshots[i].NeedsAttention ? startupSnapshots[i].Detail : null,
                 operationErrors.GetValueOrDefault(tools[i].Id),
-                updateResult == null ? null : $"更新 {updateResult.State}　{updateResult.Detail}", issue };
+                updateResult == null ? null : $"{JobLabel(updateResult.Operation)} {updateResult.State}　{updateResult.Detail}", issue };
             var detail = string.Join("\n", texts.Append(DashboardText.Advice(tools[i], installations[i], states[i], releases[i])).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct());
             row.Cells["detail"].Value = DashboardText.Detail(tools[i], installations[i], states[i], releases[i], startupSnapshots[i], operationErrors.GetValueOrDefault(tools[i].Id), catalogError, stateError);
             if (installations[i].State == "未導入")
             {
                 if (row.Cells["detail"] is DataGridViewButtonCell) row.Cells["detail"] = new DataGridViewTextBoxCell();
                 row.Cells["update"].Value = row.Cells["state"].Value = row.Cells["startup"].Value = row.Cells["detail"].Value = "-";
+                if (updateResult is { Operation: "install", State: not ("成功" or "スキップ") })
+                    row.Cells["detail"].Value = "インストール " + updateResult.State;
                 row.Cells["detail"].ToolTipText = "未導入です。インストール可否はボタンにカーソルを合わせて確認できます。";
                 row.Cells["startup"].ToolTipText = "導入後に設定できます。";
                 row.Cells["detail"].ToolTipText += "\n" + detail;
                 continue;
             }
-            if (updateResult is { State: not ("成功" or "スキップ") }) row.Cells["detail"].Value = "更新 " + updateResult.State;
+            if (updateResult is { State: not ("成功" or "スキップ") }) row.Cells["detail"].Value = JobLabel(updateResult.Operation) + " " + updateResult.State;
             row.Cells["detail"].ToolTipText = detail;
             var locationRule = locations.Running(states[i]);
             bool location = locationRule.Enabled && row.Cells["detail"].Value?.ToString() == "別配置で実行中";
@@ -77,7 +79,7 @@ internal sealed partial class Dashboard
         ActionAvailability SingleAction(string operation) => selected.Length > 1
             ? ActionAvailability.Deny("この操作はアプリを1件だけ選択してください。") : Availability(i, operation);
         var repository = i >= 0 && i < tools.Length ? ToolRepository.Find(tools[i]) : null;
-        ActionHints.Apply(github, busy || refreshingCatalog ? ActionAvailability.Deny("処理中です。完了するまでお待ちください。") :
+        ActionHints.Apply(github, busy || refreshingCatalog || BackgroundToolJobBusy ? ActionAvailability.Deny("処理中です。完了するまでお待ちください。") :
             selected.Length > 1 ? ActionAvailability.Deny("この操作はアプリを1件だけ選択してください。") :
             repository != null ? ActionAvailability.Allow(repository.AbsoluteUri) : ActionAvailability.Deny("GitHub公開先が未設定、またはツールが未選択です。"), tooltips);
         foreach (var name in new[] { "start", "startadmin", "stop", "manual" })
@@ -88,7 +90,7 @@ internal sealed partial class Dashboard
         var installRule = i < 0 || i >= tools.Length ? ActionAvailability.Deny("先に対象アプリを選択してください。") :
             TranscriptionDistribution.Supports(tools[i]) && MsixPolicy.Installed(installations[i])
                 ? ActionAvailability.Deny("TranscriptionServerは導入済みです。「アップデート」を確認してください。") :
-            repair ? Availability(i, "repair") : ToolActionPolicy.InstallEntry(tools[i], busy || refreshingCatalog || checkingReleases);
+            repair ? Availability(i, "repair") : ToolActionPolicy.InstallEntry(tools[i], busy || refreshingCatalog || checkingReleases || BackgroundToolJobBusy);
         if (selected.Length > 1) installRule = BatchInstallAvailability(selected);
         ActionHints.Apply(install, installRule, tooltips);
         ActionHints.Apply(update, UpdateAvailability(selected, all: false), tooltips);
@@ -96,17 +98,16 @@ internal sealed partial class Dashboard
         ActionHints.Apply(uninstall, SingleAction("uninstall"), tooltips);
     }
 
-    ActionAvailability BatchInstallAvailability(int[] selected, bool duringOperation = false)
+    ActionAvailability BatchInstallAvailability(int[] selected)
     {
         foreach (int index in selected)
         {
             if (installations[index].State != "未導入")
                 return ActionAvailability.Deny(tools[index].Name + "：一括インストールでは未導入のアプリを選択してください。");
-            var rule = duringOperation ? Availability(index, "install", true) :
-                ToolActionPolicy.InstallEntry(tools[index], busy || refreshingCatalog || checkingReleases);
+            var rule = ToolActionPolicy.InstallEntry(tools[index], busy || refreshingCatalog || checkingReleases || BackgroundToolJobBusy);
             if (!rule.Enabled) return ActionAvailability.Deny(tools[index].Name + "：" + rule.Reason);
         }
-        return ActionAvailability.Allow("選択したアプリを順番にインストールします。");
+        return ActionAvailability.Allow("選択したアプリをバックグラウンドで順番にインストールします。");
     }
 
     ActionAvailability Availability(int index, string operation, bool duringOperation = false)
@@ -117,6 +118,6 @@ internal sealed partial class Dashboard
         var exe = Exists(() => installed.State is "導入済み" or "更新が必要" ? installed.Executable : installed.State == "未導入" && tool.Msix == null ? PathSafety.Resolve(manager.DevelopmentRoot(tool), tool.Executable) : null);
         var manual = Exists(() => PathSafety.Resolve(tool.Msix != null ? manager.DevelopmentRoot(tool) : installed.Directory ?? manager.DevelopmentRoot(tool), tool.Manual));
         return ToolActionPolicy.Evaluate(operation, tool, installed, states[index], releases[index], exe, manual,
-            Exists(() => installed.Uninstaller), (!duringOperation && busy) || refreshingCatalog, checkingReleases);
+            Exists(() => installed.Uninstaller), (!duringOperation && (busy || BackgroundToolJobBusy)) || refreshingCatalog, checkingReleases);
     }
 }
