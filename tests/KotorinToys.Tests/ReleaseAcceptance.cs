@@ -8,7 +8,7 @@ internal static class ReleaseAcceptance
     public static async Task<int> UpdateTool(string catalog)
     {
         var root=KotorinToys.Program.FindRoot();var manager=new ToolManager(root);
-        var packages=InstallerAdapter.Load(catalog);
+        var packages=InstallerAdapter.Load(catalog,manager.KnownTools());
         if(packages.Packages.Length!=1 || packages.Packages[0].Id=="host")throw new IOException("単一ツールの更新台帳が必要です。");
         var tool=manager.Load().Single(t=>t.Id==packages.Packages[0].Id);
         var installation=manager.Installation(tool);var before=await manager.Status(tool);
