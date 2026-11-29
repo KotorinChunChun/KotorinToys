@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T08:46:53.5607772+00:00",
+  "generatedAt": "2026-11-29T13:24:00.8017989+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2913,6 +2913,56 @@
       "name": "VoiceMixerMicRouter",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v1.0.34",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-11-29T13:23:38Z",
+          "assets": [
+            {
+              "name": "installation.md",
+              "state": "uploaded",
+              "size": 3279,
+              "digest": "sha256:367699df31cba8b282e9453effa8257de77dfd7301d32b3ce0fafc404b8c2a89",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/installation.md"
+            },
+            {
+              "name": "kotorintoys-integration.md",
+              "state": "uploaded",
+              "size": 3700,
+              "digest": "sha256:496d9b0eb8f17af75f7b9aa1ea3d232d4d1a58cdc5587bf3698d5c5dc9f46dc6",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/kotorintoys-integration.md"
+            },
+            {
+              "name": "README.md",
+              "state": "uploaded",
+              "size": 4599,
+              "digest": "sha256:a200f7e549745f4edd7d1302a4efd7d29a515ed38856bb871d5f3ffebb7f0548",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/README.md"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 104,
+              "digest": "sha256:3d85de269f9e75349d29543e1854c2f28388cecbf46068055fb9fb1c99343e87",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/SHA256SUMS.txt"
+            },
+            {
+              "name": "VoiceMixerMicRouter-1.0.34-setup.exe",
+              "state": "uploaded",
+              "size": 38955481,
+              "digest": "sha256:4f68bbe5d78da06322212b10ca75ceb82f9245a8b467667759fa4c9a26a92046",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/VoiceMixerMicRouter-1.0.34-setup.exe"
+            },
+            {
+              "name": "VoiceMixerMicRouter-packages.json",
+              "state": "uploaded",
+              "size": 443,
+              "digest": "sha256:f757f90dee74f058ca5beda7c29999f2a0c4193924ca33c8af3b2558c75b672d",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.34/VoiceMixerMicRouter-packages.json"
+            }
+          ]
+        },
         {
           "tag_name": "v1.0.33",
           "draft": false,
