@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T13:24:00.8017989+00:00",
+  "generatedAt": "2026-11-29T15:50:52.2093382+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -198,6 +198,35 @@
       "name": "ChuwitchWindow",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.2.3",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-11-29T15:49:46Z",
+          "assets": [
+            {
+              "name": "ChuwitchWindow-0.2.3-setup.exe",
+              "state": "uploaded",
+              "size": 5823721,
+              "digest": "sha256:016f47bf8e6bbfacc93b7349a0d3edb944850a331b87472ffcdaf30284fb6dc9",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.3/ChuwitchWindow-0.2.3-setup.exe"
+            },
+            {
+              "name": "ChuwitchWindow-packages.json",
+              "state": "uploaded",
+              "size": 419,
+              "digest": "sha256:8066b94df0c407b25168575f618a651c513da220909674aa98356b38ca665cfa",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.3/ChuwitchWindow-packages.json"
+            },
+            {
+              "name": "ChuwitchWindow-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 98,
+              "digest": "sha256:93ba15a8f0f5029ff03799fc48c4f37b150f3de31d811bb58e24434b39e2620f",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.3/ChuwitchWindow-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.2.2",
           "draft": false,
