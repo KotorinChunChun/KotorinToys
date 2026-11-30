@@ -105,6 +105,11 @@
       "id": "echo-type",
       "name": "EchoType",
       "definition": "tools/EchoType/tool.json"
+    },
+    {
+      "id": "rdp-manager",
+      "name": "RdpManager",
+      "definition": "tools/RdpManager/tool.json"
     }
   ]
 }

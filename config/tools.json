@@ -736,6 +736,31 @@
       "capabilities": [],
       "runtimes": [],
       "toolRoot": "tools/TranscriptionServer"
+    },
+    {
+      "id": "rdp-manager",
+      "name": "RdpManager",
+      "version": "0.1.1",
+      "summary": "複数のリモートデスクトップ接続を一覧・サムネイル・タブで管理する",
+      "category": "リモート操作",
+      "executable": "artifacts/release/v0.1.1/RdpManager.exe",
+      "installedExecutable": "RdpManager.exe",
+      "appId": "KotorinToys.RdpManager",
+      "manual": "docs/user-guide.md",
+      "readme": "README.md",
+      "icon": "src/RdpManager/RdpManager.ico",
+      "distributionStatus": "published",
+      "repositoryUrl": "https://github.com/KotorinChunChun/RdpManager",
+      "supportedEnvironment": "windows11-x64",
+      "investigationStatus": "confirmed",
+      "capabilities": [
+        "status",
+        "show",
+        "stop",
+        "silent-start"
+      ],
+      "runtimes": [],
+      "toolRoot": "tools/RdpManager"
     }
   ]
 }

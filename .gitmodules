@@ -71,3 +71,6 @@
 [submodule "tools/ScriptSync"]
 	path = tools/ScriptSync
 	url = https://github.com/KotorinChunChun/ScriptSync.git
+[submodule "tools/RdpManager"]
+	path = tools/RdpManager
+	url = https://github.com/KotorinChunChun/RdpManager.git

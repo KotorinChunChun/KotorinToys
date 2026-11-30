@@ -43,6 +43,12 @@ internal static class OnlineCatalogTests
             ProductIdentity.FromTool(chuwitch)?.Repository == "ChuwitchWindow" &&
             chuwitch.Capabilities!.Contains("silent-start"),
             "ChuwitchWindowは固定配布元から正式導入でき、管理起動を非表示で行う");
+        var rdpManager = bundled.Single(t => t.Id == "rdp-manager");
+        check(rdpManager is { AppId: "KotorinToys.RdpManager", InstalledExecutable: "RdpManager.exe", DistributionStatus: "published" } &&
+            ProductIdentity.FromTool(rdpManager)?.Repository == "RdpManager" &&
+            ToolInstallationRunner.PackageKind(rdpManager) == "inno" && ToolActionPolicy.InstallEntry(rdpManager).Enabled &&
+            rdpManager.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]),
+            "RdpManagerの正式導入と管理操作を固定配布元の定義で有効にする");
         var transcription = bundled.Single(t => t.Id == transcriptionId);
         check(ToolRepository.Find(transcription)?.AbsoluteUri == "https://github.com/KotorinChunChun/TranscriptionServer" &&
             ToolActionPolicy.InstallEntry(transcription).Enabled &&
