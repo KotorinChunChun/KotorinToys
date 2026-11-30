@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T04:02:18.5123261+00:00",
+  "generatedAt": "2026-11-30T04:09:00.6845072+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2684,6 +2684,35 @@
       "name": "TalkRecorder",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.9",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-11-30T04:08:02Z",
+          "assets": [
+            {
+              "name": "TalkRecorder-0.1.9-setup.exe",
+              "state": "uploaded",
+              "size": 44703624,
+              "digest": "sha256:6af4f967655002f51e632d6cc5bef5e45d7a8785e5e97c8d1b93d2b5c5f29668",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.9/TalkRecorder-0.1.9-setup.exe"
+            },
+            {
+              "name": "TalkRecorder-packages.json",
+              "state": "uploaded",
+              "size": 638,
+              "digest": "sha256:168e78b4a6652f80d6f1125513324a8324c49520bde5563afab803d8f44dbd15",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.9/TalkRecorder-packages.json"
+            },
+            {
+              "name": "TalkRecorder-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 190,
+              "digest": "sha256:046721095de8a65eb9796e8b5ea9c4b0a047df7f9864ed1e7236503d271a857b",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.9/TalkRecorder-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.8",
           "draft": false,
