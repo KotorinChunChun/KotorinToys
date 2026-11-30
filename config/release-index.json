@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T00:15:31.6522381+00:00",
+  "generatedAt": "2026-11-30T04:02:18.5123261+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2272,6 +2272,35 @@
       "name": "SSCapture",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.14",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-11-30T04:00:15Z",
+          "assets": [
+            {
+              "name": "SSCapture-0.1.14-setup.exe",
+              "state": "uploaded",
+              "size": 73360964,
+              "digest": "sha256:249e003543f245f97272fd2a684afb8f1a05af53498dfa68cd9605ed83329455",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.14/SSCapture-0.1.14-setup.exe"
+            },
+            {
+              "name": "SSCapture-packages.json",
+              "state": "uploaded",
+              "size": 401,
+              "digest": "sha256:b18fafdd56935ff4ec08f70a4c48f78e3e894eb973bb13b2b257d521c1ed22ce",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.14/SSCapture-packages.json"
+            },
+            {
+              "name": "SSCapture-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:3c231396141e2442615558638beb1c13ca5cd20d8cd2f9d6ddf079adace495f8",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.14/SSCapture-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.13",
           "draft": false,
