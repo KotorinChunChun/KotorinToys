@@ -8,7 +8,7 @@
 - `id`は永続キー、`name`はEXEの製品名、`appId`は`KotorinToys.<name>`、`installedExecutable`は`<name>.exe`。既存製品の名前・AppIdを別IDへ流用しない。
 - 共通管理契約2のstatus／show／stop／silent-startを実装する。固定CLI引数、同一利用者・セッション・PID照合、正常終了の拒否を維持する。
 - Innoの現在ユーザー登録`<appId>_is1`とInstallLocation、導入先のtool.json、EXE製品名／版、unins000.exeを整える。
-- 公開は`vX.Y.Z`、`<name>-X.Y.Z-setup.exe`、`<name>-packages.json`。JSONはschemaVersion 1／publishedの製品別台帳にし、製品・AppId・版・ファイル名・SHA-256を一致させる。SHA256SUMSも添付する。
+- 初回公開は`vX.Y.Z`、訂正公開は`vX.Y.Z.N`です。setupの名前は`<name>-<version>-setup.exe`、台帳は`<name>-packages.json`です。JSONはschemaVersion 1／publishedの製品別台帳にし、製品・AppId・版・ファイル名・SHA-256を一致させる。SHA256SUMSも添付する。
 - 単体setupの更新・削除補助は、同梱tool.jsonから新規製品を照合できる共通Maintenanceまたは同等の契約が必要。同梱tool.jsonにもrepositoryUrlと共通管理能力を宣言する。既存データ・履歴は配布物に含めず保持する。
 
 `distributionStatus: unpublished`は候補・使い方・GitHubの案内専用。publishedでも台帳・配布実体を照合できるまでインストールを許可しない。新しいインストーラー形式や未知のMSIX署名・信頼条件は、定義追加だけでは実行できない。HttpSelectorの固定署名付きMSIX経路は従来どおり検証する。

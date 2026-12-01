@@ -35,7 +35,7 @@ internal sealed class PublicReleaseCache
     internal DateTimeOffset UtcNow => utcNow().ToUniversalTime();
 
     internal async Task<PublicReleaseText> Read(Uri uri, int limit,
-        Func<Entry?, CancellationToken, Task<Entry>> fetch, CancellationToken cancellation)
+        Func<Entry?, CancellationToken, Task<Entry>> fetch, CancellationToken cancellation, bool forceRefresh = false)
     {
         cancellation.ThrowIfCancellationRequested();
         var request = requests[(uint)StringComparer.Ordinal.GetHashCode(uri.AbsoluteUri) % (uint)requests.Length];
@@ -43,7 +43,7 @@ internal sealed class PublicReleaseCache
         try
         {
             var previous = Load(uri, limit);
-            if (previous != null && UtcNow - previous.FetchedAt < Lifetime)
+            if (!forceRefresh && previous != null && UtcNow - previous.FetchedAt < Lifetime)
                 return new(previous.Value, previous.FetchedAt, true);
             ThrowIfBlocked(uri.Host);
             var value = await fetch(previous, cancellation).ConfigureAwait(false);

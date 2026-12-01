@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - 'config/tools.json'
+      - 'config/withdrawn-releases.json'
+      - 'dev/scripts/release-withdrawals.ps1'
       - 'dev/scripts/update-release-index.ps1'
       - '.github/workflows/release-index.yml'
 

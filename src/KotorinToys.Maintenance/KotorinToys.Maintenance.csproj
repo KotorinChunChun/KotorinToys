@@ -7,6 +7,7 @@
   <ItemGroup>
     <FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="10.0.15" Condition="'$(SelfContained)' == 'true'" />
     <Compile Include="../KotorinToys/HostProduct.cs" Link="HostProduct.cs" />
+    <Compile Include="../KotorinToys/ReleaseVersion.cs" Link="ReleaseVersion.cs" />
     <Compile Include="../KotorinToys/SelfUpdateModels.cs" Link="SelfUpdateModels.cs" />
     <Compile Include="../KotorinToys/SelfUpdateBackup.cs" Link="SelfUpdateBackup.cs" />
     <Compile Include="../KotorinToys/SelfUpdateWorkflow.cs" Link="SelfUpdateWorkflow.cs" />

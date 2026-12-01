@@ -1,12 +1,15 @@
 param(
     [Parameter(Mandatory)][string]$CatalogPath,
     [ValidateSet('KotorinToys','LiveTextMarker','SmartPaste','SSCapture','CapchunWindow','ChulipVideo','ChunapTool','EveryDB','OperationRecorder')][string[]]$Products=@('LiveTextMarker','SmartPaste'),
-    [ValidatePattern('^v\d+\.\d+\.\d+$')][string]$RecordVersion
+    [ValidatePattern('^v\d+\.\d+\.\d+(?:\.[1-9]\d*)?$')][string]$RecordVersion,
+    [string]$CorrectionNotes
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path (Split-Path $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'distribution-products.ps1')
 Assert-CommonDistributionProducts $Products
+. (Join-Path $PSScriptRoot 'release-withdrawals.ps1')
+$withdrawals = @(Read-ReleaseWithdrawals (Join-Path $projectRoot 'config/withdrawn-releases.json'))
 if (-not $RecordVersion) { $RecordVersion = 'v' + (Get-Content (Join-Path $projectRoot 'catalog/host.json') -Raw | ConvertFrom-Json).version }
 $catalogFile=[IO.Path]::GetFullPath($CatalogPath)
 $allowed=[IO.Path]::GetFullPath((Join-Path $projectRoot "dev/history/$RecordVersion/logs"))+[IO.Path]::DirectorySeparatorChar
@@ -23,12 +26,13 @@ if($Products -contains 'KotorinToys'){
     & (Join-Path $PSScriptRoot 'test-release-readiness.ps1') -ProjectRoot $projectRoot -RecordVersion $RecordVersion -Online
 }
 $published=@()
+$targets = @{}
 # 複数対象の後半が不正でも、前半だけを先に公開しない。
 foreach($name in $Products | Select-Object -Unique){
     $entries=@($catalog.packages | Where-Object name -eq $name)
     if($entries.Count -ne 1){throw "公開前検査：対象が一意ではありません：$name"}
     $entry=$entries[0]; $identity=Get-DistributionProduct $name
-    if($entry.id -ne $identity.Id -or $entry.appId -ne $identity.AppId -or $entry.version -notmatch '^\d+\.\d+\.\d+$' -or
+    if($entry.id -ne $identity.Id -or $entry.appId -ne $identity.AppId -or !(Test-DistributionVersion $entry.version) -or
        $entry.file -ne "$name-$($entry.version)-setup.exe" -or $entry.signature -ne 'unsigned-local-build' -or $entry.sha256 -notmatch '^[a-f0-9]{64}$'){
         throw '公開前検査：配布製品・版・形式が不正です。'
     }
@@ -37,8 +41,35 @@ foreach($name in $Products | Select-Object -Unique){
     $repoPath=if($identity.Id -eq 'host'){$projectRoot}else{Join-Path $projectRoot "tools/$($identity.Folder)"}
     $commit=git -c "safe.directory=$repoPath" -C $repoPath rev-parse HEAD
     if($LASTEXITCODE){throw '公開前検査：採用コミットがありません。'}
-    $remote=git -c "safe.directory=$repoPath" -C $repoPath ls-remote origin refs/heads/main
-    if($LASTEXITCODE -or ($remote -split '\s+')[0] -ne $commit){throw '公開前検査：採用コミットが公開mainと一致しません。'}
+    $version = [version]$entry.version
+    $tag = "v$version"
+    $branch = 'main'
+    $prerelease = $true
+    $notes = $null
+    $matching = @($withdrawals | Where-Object repository -CEQ $identity.Repository)
+    if ($matching.tag -ccontains $tag) { throw '取り下げたタグは再利用できません。' }
+    if ($version.Revision -gt 0) {
+        if (@($Products | Select-Object -Unique).Count -ne 1 -or !$CorrectionNotes) {
+            throw '訂正公開は製品1件と、旧本文から整えた -CorrectionNotes が必要です。'
+        }
+        $branch = 'v' + $version.ToString(3)
+        $priorTag = if ($version.Revision -eq 1) { $branch } else { "$branch.$($version.Revision - 1)" }
+        $prior = @($matching | Where-Object tag -CEQ $priorTag)
+        if ($prior.Count -ne 1) { throw '直前の公開版の取り下げ記録を確認できません。' }
+        $repository = "KotorinChunChun/$($identity.Repository)"
+        $liveJson = & $ghExe api "repos/$repository/releases?per_page=100"
+        if ($LASTEXITCODE) { throw '公開前検査：GitHubのリリースを照合できません。' }
+        $live = ConvertFrom-Json -InputObject ($liveJson -join [Environment]::NewLine) -NoEnumerate
+        if ($live -isnot [array] -or $live.Count -ge 100 -or $live.tag_name -ccontains $priorTag -or $live.tag_name -ccontains $tag) {
+            throw '公開前検査：直前のReleaseが残っているか、訂正版タグが既に使われています。'
+        }
+        $prerelease = $prior[0].prerelease
+        $notes = Get-Content -LiteralPath $CorrectionNotes -Raw
+        if ([string]::IsNullOrWhiteSpace($notes)) { throw '訂正版の公開本文が空です。' }
+    }
+    $remote=git -c "safe.directory=$repoPath" -C $repoPath ls-remote origin "refs/heads/$branch"
+    if($LASTEXITCODE -or ($remote -split '\s+')[0] -ne $commit){throw "公開前検査：採用コミットが公開ブランチ $branch と一致しません。"}
+    $targets[$name] = @{ Commit = $commit; Branch = $branch; Prerelease = $prerelease; Notes = $notes }
 }
 foreach($name in $Products | Select-Object -Unique){
     $package=@($catalog.packages | Where-Object name -eq $name)
@@ -47,13 +78,15 @@ foreach($name in $Products | Select-Object -Unique){
     $identity=Get-DistributionProduct $name
     $id=$identity.Id
     $appId=$identity.AppId
-    if($package.id -ne $id -or $package.appId -ne $appId -or $package.version -notmatch '^\d+\.\d+\.\d+$' -or $package.file -ne "$name-$($package.version)-setup.exe" -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
+    if($package.id -ne $id -or $package.appId -ne $appId -or !(Test-DistributionVersion $package.version) -or $package.file -ne "$name-$($package.version)-setup.exe" -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
     $file=Join-Path $directory $package.file
     if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $package.sha256){throw '公開直前のハッシュが一致しません。'}
     $repoPath=if($id -eq 'host'){$projectRoot}else{Join-Path $projectRoot "tools/$($identity.Folder)"}
     $commit=git -c "safe.directory=$repoPath" -C $repoPath rev-parse HEAD
     if($LASTEXITCODE -ne 0){throw '採用コミットがありません。'}
-    $remote=git -c "safe.directory=$repoPath" -C $repoPath ls-remote origin refs/heads/main
+    $target = $targets[$name]
+    if ($commit -ne $target.Commit) { throw '公開前検査後に採用コミットが変わりました。' }
+    $remote=git -c "safe.directory=$repoPath" -C $repoPath ls-remote origin "refs/heads/$($target.Branch)"
     if($LASTEXITCODE -ne 0 -or ($remote -split '\s+')[0] -ne $commit){throw '公開前に採用コミットをpushしてください。'}
     $shaFile=Join-Path $directory "$name-SHA256SUMS.txt"
     "$($package.sha256)  $($package.file)" | Set-Content -LiteralPath $shaFile -Encoding utf8
@@ -76,7 +109,15 @@ foreach($name in $Products | Select-Object -Unique){
         }
     }
     $notes += "`n`n[Microsoft Edgeでのダウンロード手順（未署名のインストーラーを含む）](https://github.com/KotorinChunChun/KotorinToys/blob/main/docs/github-release-download-edge.md)"
-    & $ghExe release create "v$($package.version)" @releaseAssets --repo "KotorinChunChun/$($identity.Repository)" --target $commit --title "$name $($package.version) 開発版" --notes $notes --prerelease
+    if ($target.Notes) {
+        $notes = $target.Notes
+        $edge = 'https://github.com/KotorinChunChun/KotorinToys/blob/main/docs/github-release-download-edge.md'
+        if (!$notes.Contains($edge)) { $notes += [Environment]::NewLine * 2 + "[Microsoft Edgeでのダウンロード手順（未署名のインストーラーを含む）]($edge)" }
+    }
+    $title = "$name v$($package.version)"
+    if ($target.Prerelease -or $package.version -match '^0\.1\.') { $title += ' (beta)' }
+    $channelArgs = if ($target.Prerelease) { @('--prerelease') } else { @() }
+    & $ghExe release create "v$($package.version)" @releaseAssets --repo "KotorinChunChun/$($identity.Repository)" --target $commit --title $title --notes $notes @channelArgs
     if($LASTEXITCODE -ne 0){throw 'Release作成が失敗しました。既存assetの上書き・再公開は自動実行しません。'}
     $published+= [ordered]@{package=$package;length=(Get-Item -LiteralPath $file).Length}
 }

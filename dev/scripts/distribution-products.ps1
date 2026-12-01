@@ -1,3 +1,16 @@
+# Windowsの実ファイル版では3成分版も末尾0付きで保存される。
+function Get-DistributionFileVersion([Diagnostics.FileVersionInfo]$Info) {
+    $version = [version]::new($Info.FileMajorPart, $Info.FileMinorPart, $Info.FileBuildPart, $Info.FilePrivatePart)
+    if ($version.Revision -gt 0) { return $version.ToString(4) }
+    return $version.ToString(3)
+}
+
+function Test-DistributionVersion([string]$Version) {
+    $numeric = $null
+    return $Version -cmatch '\A(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2,3}\z' -and
+        [version]::TryParse($Version, [ref]$numeric) -and $numeric.Revision -ne 0
+}
+
 # 製品名と配布リポジトリ、ソース配置を分ける。任意URLの注入には使わない。
 function Get-DistributionProduct([string]$Name) {
     $products = @{

@@ -1,10 +1,13 @@
 param(
     [Parameter(Mandatory)][string]$OutputPath,
     [string]$ConfigPath = (Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'config/tools.json'),
-    [string]$FixtureDirectory
+    [string]$FixtureDirectory,
+    [string]$WithdrawalPath = (Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'config/withdrawn-releases.json')
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release-withdrawals.ps1')
+$withdrawals = @(Read-ReleaseWithdrawals $WithdrawalPath)
 $catalog = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
 if ($catalog.schemaVersion -ne 1 -or $null -eq $catalog.tools -or @($catalog.tools).Count -gt 128) {
     throw '一覧configの形式が不正です。'
@@ -20,6 +23,10 @@ foreach ($tool in $catalog.tools) {
 }
 
 $items = foreach ($repository in ($repositories | Sort-Object)) {
+    $withdrawn = @($withdrawals | Where-Object repository -CEQ $repository | ForEach-Object {
+        [ordered]@{ tag_name = $_.tag; draft = $false; prerelease = $_.prerelease }
+    })
+    $withdrawnTags = @($withdrawn | ForEach-Object tag_name)
     $available = $false
     $releases = @()
     try {
@@ -32,7 +39,7 @@ $items = foreach ($repository in ($repositories | Sort-Object)) {
         }
         $parsed = ConvertFrom-Json -InputObject $source -NoEnumerate
         if ($parsed -isnot [array] -or $parsed.Count -ge 100) { throw '公開情報を全件確認できません。' }
-        $releases = @($parsed | ForEach-Object {
+        $releases = @($parsed | Where-Object { $_.tag_name -cnotin $withdrawnTags } | ForEach-Object {
             if ($_.tag_name -isnot [string] -or $_.draft -isnot [bool] -or $_.prerelease -isnot [bool] -or $_.assets -isnot [array]) {
                 throw '公開情報の形式が不正です。'
             }
@@ -57,7 +64,7 @@ $items = foreach ($repository in ($repositories | Sort-Object)) {
         $releases = @()
         Write-Warning "公開情報を取得できません：$repository"
     }
-    [ordered]@{ name = $repository; available = $available; releases = @($releases) }
+    [ordered]@{ name = $repository; available = $available; releases = @($releases); withdrawn = $withdrawn }
 }
 $index = [ordered]@{
     schemaVersion = 1

@@ -6,10 +6,10 @@ namespace KotorinToys;
 
 internal sealed partial class PublicReleaseClient
 {
-    Task<PublicReleaseText> Read(Uri uri, int limit, CancellationToken token)
+    Task<PublicReleaseText> Read(Uri uri, int limit, CancellationToken token, bool forceRefresh = false)
     {
         RequireAllowed(uri);
-        return cache.Read(uri, limit, (previous, cancellation) => ReadNetwork(uri, limit, previous, cancellation), token);
+        return cache.Read(uri, limit, (previous, cancellation) => ReadNetwork(uri, limit, previous, cancellation, forceRefresh), token, forceRefresh);
     }
 
     static void RequireAllowed(Uri uri)
@@ -18,7 +18,7 @@ internal sealed partial class PublicReleaseClient
             throw new IOException("公開情報の許可外URLへ移動しません。");
     }
 
-    async Task<PublicReleaseCache.Entry> ReadNetwork(Uri original, int limit, PublicReleaseCache.Entry? previous, CancellationToken token)
+    async Task<PublicReleaseCache.Entry> ReadNetwork(Uri original, int limit, PublicReleaseCache.Entry? previous, CancellationToken token, bool forceRefresh)
     {
         var uri = original;
         for (int hop = 0; hop <= 4; hop++)
@@ -26,6 +26,7 @@ internal sealed partial class PublicReleaseClient
             RequireAllowed(uri);
             cache.ThrowIfBlocked(uri.Host);
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            if (forceRefresh) request.Headers.CacheControl = new() { NoCache = true };
             if (previous?.ETag is { } tag && EntityTagHeaderValue.TryParse(tag, out var parsedTag)) request.Headers.IfNoneMatch.Add(parsedTag);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             bool emptyQuota = response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Any(v => v.Trim() == "0");

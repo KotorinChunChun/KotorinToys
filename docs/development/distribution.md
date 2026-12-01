@@ -20,6 +20,8 @@
 
 publish-releases.ps1は固定アカウント・採用ソース・台帳・ハッシュを確認します。既存Releaseやassetは上書きせず、新しい配布物は新しい版へ進めます。
 
+旧版の取り下げ後に同じ系列から修正版を公開する場合は、[訂正公開の手順](corrected-releases.md)に従います。
+
 ## GitHub Releasesの本文
 
 本文の構成とコピー用のMarkdownは[リリースノートの共通テンプレート](release-notes-template.md)を使います。

@@ -55,7 +55,7 @@ internal sealed partial class PublicReleaseClient : IDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         var text = await Read(PublicReleaseIndex.Source, PublicReleaseIndex.MaximumBytes, deadline.Token);
-        var list = PublicReleaseIndex.Releases(text.Value, "KotorinToys", cache.UtcNow);
+        var list = PublicReleaseIndex.Releases(text.Value, "KotorinToys", cache.UtcNow, includeWithdrawn: true);
         return PublicReleaseMetadata.HostChannel(list, currentVersion);
     }
 

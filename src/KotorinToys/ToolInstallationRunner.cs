@@ -83,8 +83,11 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
     async Task<string> Prepare(ReleaseCatalog catalog, ToolDefinition tool, IProgress<string>? progress, CancellationToken cancellation)
     {
         using var downloader = new ReleaseDownloader();
-        return await downloader.Prepare(catalog, [tool],
+        var path = await downloader.Prepare(catalog, [tool],
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotorinToys", "packages"), progress, cancellation);
+        using var releases = new PublicReleaseClient();
+        await releases.RequirePublished(tool, catalog.Packages.Single(), cancellation);
+        return path;
     }
 
     async Task<InstallResult> Execute(ToolDefinition tool, string operation, string? path, CancellationToken cancellation)

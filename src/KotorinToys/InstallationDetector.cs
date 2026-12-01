@@ -41,7 +41,7 @@ internal sealed class InstallationDetector(Func<string, InstallationRegistration
             var version = FileVersionInfo.GetVersionInfo(executable);
             if (!string.Equals(version.ProductName, tool.Name, StringComparison.Ordinal))
                 return new("確認できない", null, directory, null, Detail: $"実行ファイルの製品名が一致しません。対象：{tool.Name} / 検出：{version.ProductName ?? "不明"}。");
-            var installedVersion = $"{version.FileMajorPart}.{version.FileMinorPart}.{version.FileBuildPart}";
+            var installedVersion = ReleaseVersion.Format(version);
             var uninstaller = PathSafety.Resolve(directory, "unins000.exe");
             return new("導入済み", installedVersion, directory, executable, File.Exists(uninstaller) ? uninstaller : null, File.Exists(uninstaller) ? "" : "削除プログラムがありません。");
         }
@@ -88,9 +88,9 @@ internal sealed class InstallationDetector(Func<string, InstallationRegistration
         var value = identity.RootElement;
         if (value.GetProperty("id").GetString() != tool.Id || value.GetProperty("appId").GetString() != tool.AppId ||
             value.GetProperty("name").GetString() != tool.Name || value.GetProperty("installedExecutable").GetString() != tool.InstalledExecutable ||
-            !Version.TryParse(value.GetProperty("version").GetString(), out var version) || version.Build < 0 || version.Revision >= 0)
+            !ReleaseVersion.IsValid(value.GetProperty("version").GetString()))
             throw new IOException("欠落した実行ファイルの製品定義・版が一致しません。自動修復しません。");
-        return new("修復が必要", version.ToString(), directory, executable,
+        return new("修復が必要", value.GetProperty("version").GetString(), directory, executable,
             Detail: "登録された実行ファイルがありません。製品定義と登録先を照合済みです。「修復」で設定・履歴を保持して再導入できます。", Repairable: true);
     }
 

@@ -3,10 +3,11 @@ param(
     [ValidateSet('KotorinToys','LiveTextMarker','SmartPaste','SSCapture')]
     [string[]]$Products=@('KotorinToys','LiveTextMarker','SmartPaste','SSCapture'),
     [switch]$CustomValidationDirectory,
-    [ValidatePattern('^v\d+\.\d+\.\d+$')][string]$RecordVersion
+    [ValidatePattern('^v\d+\.\d+\.\d+(?:\.[1-9]\d*)?$')][string]$RecordVersion
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path (Split-Path $PSScriptRoot)
+. (Join-Path $PSScriptRoot 'distribution-products.ps1')
 if (-not $RecordVersion) { $RecordVersion = 'v' + (Get-Content (Join-Path $projectRoot 'catalog/host.json') -Raw | ConvertFrom-Json).version }
 $catalogFile=[IO.Path]::GetFullPath($CatalogPath)
 $catalog=Get-Content -LiteralPath $catalogFile -Raw | ConvertFrom-Json
@@ -30,7 +31,7 @@ foreach($product in $Products | Select-Object -Unique){
  $packages=@($catalog.packages | Where-Object {$_.name -eq $product})
  if($packages.Count -ne 1){throw "配布物が特定できません：$product"}
  $package=$packages[0]
- if($package.file -ne ($product+'-'+$package.version+'-setup.exe') -or $package.version -notmatch '^\d+\.\d+\.\d+$' -or $package.signature -ne 'unsigned-local-build'){throw '未確認の配布定義です。'}
+ if($package.file -ne ($product+'-'+$package.version+'-setup.exe') -or !(Test-DistributionVersion $package.version) -or $package.signature -ne 'unsigned-local-build'){throw '未確認の配布定義です。'}
  $installer=Join-Path (Split-Path $catalogFile) $package.file
  if((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $package.sha256){throw '配布物のSHA-256が一致しません。'}
  $arguments=@('/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART','/RESTARTEXITCODE=3010','/NOCLOSEAPPLICATIONS','/NOFORCECLOSEAPPLICATIONS','/NORESTARTAPPLICATIONS',('/LOG="'+(Join-Path $logs "$product-setup.log")+'"'))
@@ -41,7 +42,7 @@ foreach($product in $Products | Select-Object -Unique){
  $registration=Get-ItemProperty -LiteralPath ('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\'+$appId+'_is1')
  $executable=Join-Path $registration.InstallLocation ($product+'.exe')
  $version=(Get-Item -LiteralPath $executable).VersionInfo
- if($version.ProductName -ne $product -or "$($version.FileMajorPart).$($version.FileMinorPart).$($version.FileBuildPart)" -ne $package.version){throw '導入後の実EXEの製品・版が一致しません。'}
+ if($version.ProductName -ne $product -or (Get-DistributionFileVersion $version) -ne $package.version){throw '導入後の実EXEの製品・版が一致しません。'}
  "$product : 正式導入・製品・版照合成功 $($package.version)"
 }
 foreach($entry in $hashes.GetEnumerator()){

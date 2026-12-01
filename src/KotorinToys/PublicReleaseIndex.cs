@@ -10,7 +10,7 @@ internal static class PublicReleaseIndex
     internal static readonly TimeSpan MaximumAge = TimeSpan.FromHours(24);
     internal const int MaximumBytes = 2 * 1024 * 1024;
 
-    internal static JsonElement Releases(string text, string repository, DateTimeOffset now, bool allowMissing = false)
+    internal static JsonElement Releases(string text, string repository, DateTimeOffset now, bool allowMissing = false, bool includeWithdrawn = false)
     {
         using var document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 32 });
         var root = document.RootElement;
@@ -32,7 +32,21 @@ internal static class PublicReleaseIndex
         var releases = matches[0].GetProperty("releases");
         if (releases.ValueKind != JsonValueKind.Array || releases.GetArrayLength() >= 100)
             throw new IOException("公開リリースを全件確認できません。");
-        return releases.Clone();
+        if (!matches[0].TryGetProperty("withdrawn", out var entries)) return releases.Clone();
+        if (entries.ValueKind != JsonValueKind.Array) throw new IOException("取り下げ記録の形式が不正です。");
+        var withdrawn = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var entry in entries.EnumerateArray())
+        {
+            var tag = entry.GetProperty("tag_name").GetString();
+            if (tag == null || !tag.StartsWith('v') ||
+                !(ReleaseVersion.IsValid(tag[1..]) || ReleaseVersion.IsValid(tag[1..], msix: true)) ||
+                entry.GetProperty("draft").ValueKind != JsonValueKind.False ||
+                entry.GetProperty("prerelease").ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                !withdrawn.TryAdd(tag, entry))
+                throw new IOException("取り下げ記録に無効または重複したタグがあります。");
+        }
+        var active = releases.EnumerateArray().Where(release => !withdrawn.ContainsKey(release.GetProperty("tag_name").GetString()!));
+        return JsonSerializer.SerializeToElement(includeWithdrawn ? active.Concat(withdrawn.Values) : active);
     }
 
     static void RejectDuplicateProperties(JsonElement value)

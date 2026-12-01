@@ -1,4 +1,4 @@
-param([switch]$DownloadOnly, [ValidatePattern('^v\d+\.\d+\.\d+$')][string]$RecordVersion)
+param([switch]$DownloadOnly, [ValidatePattern('^v\d+\.\d+\.\d+(?:\.[1-9]\d*)?$')][string]$RecordVersion)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot)
 if (-not $RecordVersion) { $RecordVersion = 'v' + (Get-Content (Join-Path $projectRoot 'catalog/host.json') -Raw | ConvertFrom-Json).version }

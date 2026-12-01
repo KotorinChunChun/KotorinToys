@@ -5,7 +5,7 @@ foreach ($project in @('KotorinToys','KotorinToys.Maintenance')) {
     if ($runtime.Count -ne 1 -or [version]$runtime[0].RuntimeFrameworkVersion -lt [version]'10.0.13' -or $runtime[0].Condition -ne "'`$(SelfContained)' == 'true'" -or $runtime[0].Update -notlike '*Microsoft.NETCore.App*') { throw '本体の自己完結配布は対象FrameworkReferenceに.NET 10.0.13以上を明示してください。' }
 }
 . (Join-Path $PSScriptRoot 'distribution-products.ps1')
-foreach ($file in @('distribution-products.ps1','publish-packages.ps1','build-installers.ps1','publish-releases.ps1','stage-release-source.ps1','test-release-readiness.ps1')) {
+foreach ($file in @('distribution-products.ps1','publish-packages.ps1','build-installers.ps1','publish-releases.ps1','stage-release-source.ps1','test-release-readiness.ps1','release-withdrawals.ps1','update-release-index.ps1')) {
     $tokens = $null; $parseErrors = $null
     [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file), [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors.Count) { throw "$file のPowerShell構文が不正です。" }
@@ -96,4 +96,36 @@ function Test-SnapshotRevisions {
     Reject-Snapshot '' 'JSON不正'
 }
 Test-SnapshotRevisions
-Write-Output '配布スクリプト6件の構文・固定配布先・汎用8製品・OperationRecorder共通発行・採用ソースの親子SHAと不正拒否・SSCapture専用経路の副作用前拒否3件：成功'
+Write-Output '配布スクリプト8件の構文・固定配布先・汎用8製品・OperationRecorder共通発行・採用ソースの親子SHAと不正拒否・SSCapture専用経路の副作用前拒否3件：成功'
+
+# 架空のReleaseだけを使い、GitHubの取得・書き込みを行わず訂正索引を検証する。
+function Test-WithdrawalIndex {
+    $repoRoot = Split-Path (Split-Path $PSScriptRoot)
+    $fixture = Join-Path $repoRoot ('dev/history/v0.1.26/logs/withdrawal-index-' + [guid]::NewGuid().ToString('N'))
+    New-Item -Path $fixture -ItemType Directory -Force | Out-Null
+    $configPath = Join-Path $fixture 'tools.json'
+    $apiFixture = Join-Path $fixture 'KotorinToys.json'
+    $ledger = Join-Path $fixture 'withdrawals.json'
+    $output = Join-Path $fixture 'out.json'
+    '{"schemaVersion":1,"tools":[]}' | Set-Content -LiteralPath $configPath -Encoding utf8
+    '[{"tag_name":"v1.2.3","draft":false,"prerelease":true,"assets":[]},{"tag_name":"v1.2.3.1","draft":false,"prerelease":true,"assets":[]}]' |
+        Set-Content -LiteralPath $apiFixture -Encoding utf8
+    $withdrawn = @{ repository = 'KotorinToys'; tag = 'v1.2.3'; prerelease = $true }
+    @{ schemaVersion = 1; releases = @($withdrawn) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ledger
+    & (Join-Path $PSScriptRoot 'update-release-index.ps1') -ConfigPath $configPath -FixtureDirectory $fixture -WithdrawalPath $ledger -OutputPath $output
+    $repo = (Get-Content -LiteralPath $output -Raw | ConvertFrom-Json).repositories[0]
+    if (!$repo.available -or $repo.releases.Count -ne 1 -or $repo.releases[0].tag_name -ne 'v1.2.3.1' -or
+        $repo.withdrawn.Count -ne 1 -or $repo.withdrawn[0].tag_name -ne 'v1.2.3' -or !$repo.withdrawn[0].prerelease) {
+        throw '取り下げ済みRelease、訂正版、旧版の公開区分を照合できません。'
+    }
+    @{ schemaVersion = 1; releases = @($withdrawn, $withdrawn) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ledger
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot 'update-release-index.ps1') -ConfigPath $configPath -FixtureDirectory $fixture -WithdrawalPath $ledger -OutputPath $output }
+    catch { $rejected = $_.Exception.Message -like '*重複*' }
+    if (!$rejected) { throw '重複した取り下げ記録を拒否しません。' }
+    if (!(Test-DistributionVersion '1.2.3') -or !(Test-DistributionVersion '1.2.3.10') -or (Test-DistributionVersion '1.2.3.0')) {
+        throw 'EXEの通常版と訂正版の形式判定が不正です。'
+    }
+}
+Test-WithdrawalIndex
+Write-Output '訂正版の番号、取り下げ索引、公開区分の保持：成功'

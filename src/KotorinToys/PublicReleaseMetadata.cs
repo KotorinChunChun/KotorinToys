@@ -29,7 +29,7 @@ internal sealed class PublicReleaseMetadata
         var candidates = releases.Where(r => !r.GetProperty("draft").GetBoolean() &&
                 (exactPrerelease.HasValue ? r.GetProperty("prerelease").GetBoolean() == exactPrerelease.Value : includePrerelease || !r.GetProperty("prerelease").GetBoolean()))
             .Select(r => (Release: r, Tag: r.GetProperty("tag_name").GetString()))
-            .Where(r => r.Tag != null && Regex.IsMatch(r.Tag, msix ? @"^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$" : @"^v[0-9]+\.[0-9]+\.[0-9]+$") && System.Version.TryParse(r.Tag[1..], out _))
+            .Where(r => r.Tag != null && r.Tag.StartsWith('v') && ReleaseVersion.IsValid(r.Tag[1..], msix))
             .OrderByDescending(r => System.Version.Parse(r.Tag![1..])).ToArray();
         if (candidates.Length == 0) throw new IOException("対応する公開リリースがありません。");
         return new(candidates[0].Release, candidates[0].Tag!);
@@ -37,7 +37,7 @@ internal sealed class PublicReleaseMetadata
 
     public static HostUpdateChannel HostChannel(JsonElement list, string version)
     {
-        if (!Regex.IsMatch(version, @"^[0-9]+\.[0-9]+\.[0-9]+$") || !System.Version.TryParse(version, out _))
+        if (!ReleaseVersion.IsValid(version))
             throw new IOException("現在の本体版を確認できません。");
         var matches = list.EnumerateArray().Where(r => !r.GetProperty("draft").GetBoolean() &&
             r.GetProperty("tag_name").GetString() == "v" + version).ToArray();

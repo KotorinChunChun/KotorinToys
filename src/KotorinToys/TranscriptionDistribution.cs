@@ -32,7 +32,7 @@ internal static class TranscriptionDistribution
         var data = build.RootElement;
         if (identity.GetProperty("product").GetString() != Name || identity.GetProperty("appId").GetString() != NativeAppId ||
             identity.GetProperty("scope").GetString() != "user" || data.GetProperty("runtime").GetString() != "rust" ||
-            !Version.TryParse(registeredVersion, out var version) || version.Build < 0 || version.Revision >= 0 ||
+            !ReleaseVersion.IsValid(registeredVersion) ||
             data.GetProperty("version").GetString() != registeredVersion || !File.Exists(executable))
             throw new IOException("TranscriptionServerの実行ファイル、製品識別または導入版を照合できません。");
         return new("導入済み", registeredVersion, directory, executable);
