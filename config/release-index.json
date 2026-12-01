@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T15:05:57.5676831+00:00",
+  "generatedAt": "2026-12-01T17:49:32.8586744+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2001,6 +2001,49 @@
       "name": "RdpManager",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.3",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-01T17:48:18Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.3-full-setup.exe",
+              "state": "uploaded",
+              "size": 68038845,
+              "digest": "sha256:dd7487460e13a6e929377581e1bd28d9772c7327bfbbd133c5c4db620e7c250a",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.3/RdpManager-0.1.3-full-setup.exe"
+            },
+            {
+              "name": "RdpManager-0.1.3-setup.exe",
+              "state": "uploaded",
+              "size": 7042545,
+              "digest": "sha256:691c55d3e93d0e26fd7952aa4d8c5a1d128831a5bcd52a16e3cf73a9030bdad1",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.3/RdpManager-0.1.3-setup.exe"
+            },
+            {
+              "name": "RdpManager-0.1.3-win-x64.zip",
+              "state": "uploaded",
+              "size": 330142,
+              "digest": "sha256:cf376ac9400eb57275059d36515544bf2a44a29d413e8543a6bbe0fe94e1f977",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.3/RdpManager-0.1.3-win-x64.zip"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 403,
+              "digest": "sha256:5468a4ca94ba59d11e50a594201a106deacee4d3bef76bdd7f9e5bc66288d7e3",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.3/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 289,
+              "digest": "sha256:5e12341f6737e7a11762b1021dab32ba5359720a06b55595d60b18aa0ad87a7e",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.3/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.2",
           "draft": false,
