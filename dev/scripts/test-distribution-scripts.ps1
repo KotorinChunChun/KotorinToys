@@ -5,10 +5,18 @@ foreach ($project in @('KotorinToys','KotorinToys.Maintenance')) {
     if ($runtime.Count -ne 1 -or [version]$runtime[0].RuntimeFrameworkVersion -lt [version]'10.0.13' -or $runtime[0].Condition -ne "'`$(SelfContained)' == 'true'" -or $runtime[0].Update -notlike '*Microsoft.NETCore.App*') { throw '本体の自己完結配布は対象FrameworkReferenceに.NET 10.0.13以上を明示してください。' }
 }
 . (Join-Path $PSScriptRoot 'distribution-products.ps1')
-foreach ($file in @('distribution-products.ps1','publish-packages.ps1','build-installers.ps1','publish-releases.ps1','stage-release-source.ps1','test-release-readiness.ps1')) {
+foreach ($file in @('distribution-products.ps1','publish-packages.ps1','build-installers.ps1','publish-releases.ps1','stage-release-source.ps1','test-release-readiness.ps1','install-local.ps1')) {
     $tokens = $null; $parseErrors = $null
     [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file), [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors.Count) { throw "$file のPowerShell構文が不正です。" }
+}
+# 非MSIXの版：X.Y.Z と同じ機能の修正版 X.Y.Z.N を受け付け、X.Y.Z.0 等の非正規な表記を拒否する（ToolVersion.csと同じ規則）。
+foreach ($valid in @('0.1.14','0.1.14.1','1.0.18','0.1.14.65535')) { if (-not (Test-ToolReleaseVersion $valid)) { throw "配布版の書式を拒否しました：$valid" } }
+foreach ($invalid in @('0.1.14.0','0.1.14.65536','0.1','0.1.14.1.2','v0.1.14',' 0.1.14','0.1.14-beta','')) { if (Test-ToolReleaseVersion $invalid) { throw "非正規な配布版を許可しました：$invalid" } }
+if ((Get-ToolFileVersionText ([pscustomobject]@{ FileMajorPart=0; FileMinorPart=1; FileBuildPart=14; FilePrivatePart=0 })) -ne '0.1.14' -or
+    (Get-ToolFileVersionText ([pscustomobject]@{ FileMajorPart=0; FileMinorPart=1; FileBuildPart=14; FilePrivatePart=1 })) -ne '0.1.14.1') { throw 'FileVersionの照合表記が不正です。' }
+foreach ($file in @('build-installers.ps1','publish-releases.ps1','install-local.ps1')) {
+    if ((Get-Content -LiteralPath (Join-Path $PSScriptRoot $file) -Raw) -match "notmatch '\^\d\+\\.\d\+\\.\d\+\$'") { throw "$file に3つの数字だけの製品版検査が残っています。" }
 }
 $cap = Get-DistributionProduct 'CapchunWindow'
 if ($cap.Folder -ne 'CapchunScreen' -or $cap.AppId -ne 'KotorinToys.CapchunScreen' -or $cap.Repository -ne 'CapchunScreen') { throw 'CapchunWindowの固定識別が不正です。' }
@@ -96,4 +104,4 @@ function Test-SnapshotRevisions {
     Reject-Snapshot '' 'JSON不正'
 }
 Test-SnapshotRevisions
-Write-Output '配布スクリプト6件の構文・固定配布先・汎用8製品・OperationRecorder共通発行・採用ソースの親子SHAと不正拒否・SSCapture専用経路の副作用前拒否3件：成功'
+Write-Output '配布スクリプト7件の構文・第4セグメント付きの製品版・固定配布先・汎用8製品・OperationRecorder共通発行・採用ソースの親子SHAと不正拒否・SSCapture専用経路の副作用前拒否3件：成功'

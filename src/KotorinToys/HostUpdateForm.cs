@@ -89,7 +89,7 @@ internal sealed class HostUpdateForm : BrandedForm
         available.Text = "公開バージョン：" + ReleaseDisplay.Version(result.Package!) + "（" + ChannelName(targetChannel) + "）";
         status.Text = targetChannel != currentChannel ? "切り替えできます" :
             HostProduct.IsNewer(result.Package!, service.CurrentVersion) ? "新しい更新があります" :
-            Version.Parse(result.Package!.Package.Version) == Version.Parse(service.CurrentVersion) ? "最新なので更新は不要です" :
+            ToolVersion.Compare(result.Package!.Package.Version, service.CurrentVersion) == 0 ? "最新なので更新は不要です" :
             "現在より新しい公開版はありません";
     }
 
@@ -155,7 +155,7 @@ internal sealed class HostUpdateForm : BrandedForm
         var selected = offered!.Package!;
         if (switching)
         {
-            bool older = Version.Parse(selected.Package.Version) < Version.Parse(service.CurrentVersion);
+            bool older = ToolVersion.Compare(selected.Package.Version, service.CurrentVersion) < 0;
             string warning = older ? "\n現在より古い版に戻ります。設定の互換性にご注意ください。" : "";
             string message = $"{ChannelName(currentChannel)} {service.CurrentVersion} → {ChannelName(targetChannel)} {selected.Package.Version}{warning}\n\n切り替えてもよろしいですか？";
             if (!confirmSwitch(message)) return false;

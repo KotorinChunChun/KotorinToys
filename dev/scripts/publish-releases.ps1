@@ -28,7 +28,7 @@ foreach($name in $Products | Select-Object -Unique){
     $entries=@($catalog.packages | Where-Object name -eq $name)
     if($entries.Count -ne 1){throw "公開前検査：対象が一意ではありません：$name"}
     $entry=$entries[0]; $identity=Get-DistributionProduct $name
-    if($entry.id -ne $identity.Id -or $entry.appId -ne $identity.AppId -or $entry.version -notmatch '^\d+\.\d+\.\d+$' -or
+    if($entry.id -ne $identity.Id -or $entry.appId -ne $identity.AppId -or -not (Test-ToolReleaseVersion $entry.version) -or
        $entry.file -ne "$name-$($entry.version)-setup.exe" -or $entry.signature -ne 'unsigned-local-build' -or $entry.sha256 -notmatch '^[a-f0-9]{64}$'){
         throw '公開前検査：配布製品・版・形式が不正です。'
     }
@@ -47,7 +47,7 @@ foreach($name in $Products | Select-Object -Unique){
     $identity=Get-DistributionProduct $name
     $id=$identity.Id
     $appId=$identity.AppId
-    if($package.id -ne $id -or $package.appId -ne $appId -or $package.version -notmatch '^\d+\.\d+\.\d+$' -or $package.file -ne "$name-$($package.version)-setup.exe" -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
+    if($package.id -ne $id -or $package.appId -ne $appId -or -not (Test-ToolReleaseVersion $package.version) -or $package.file -ne "$name-$($package.version)-setup.exe" -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
     $file=Join-Path $directory $package.file
     if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $package.sha256){throw '公開直前のハッシュが一致しません。'}
     $repoPath=if($id -eq 'host'){$projectRoot}else{Join-Path $projectRoot "tools/$($identity.Folder)"}

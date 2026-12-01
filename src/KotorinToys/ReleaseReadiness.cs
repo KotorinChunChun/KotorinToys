@@ -28,7 +28,7 @@ internal static class ReleaseReadiness
             if(!tools.Any(tool=>tool.Id==published.Id))Add(published,"エラー","公開configだけに存在する候補があります。採用定義との登録差異を確認してください。");
         foreach(var tool in tools)
         {
-            if(!Version.TryParse(tool.Version,out var declared) || declared.Build<0)
+            if(!Version.TryParse(tool.Version,out var declared) || declared.Build<0 || tool.Msix==null && !ToolVersion.IsRelease(tool.Version))
             { Add(tool,"エラー","定義の製品版が不正です。");continue; }
             if(publishedTools!=null)
             {

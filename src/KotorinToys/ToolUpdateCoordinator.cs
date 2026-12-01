@@ -26,20 +26,20 @@ internal sealed class ToolUpdateCoordinator(
         try
         {
             var actual = installation(tool);
-            if (repair && !Version.TryParse(actual.Version, out _)) throw new IOException("修復前の登録版を確認できません。");
+            if (repair && !ToolVersion.TryParse(actual.Version, out _)) throw new IOException("修復前の登録版を確認できません。");
             if (repair ? tool.Msix != null || actual.State != "修復が必要" || !actual.Repairable || actual.Directory == null :
                 !MsixPolicy.Installed(actual) && actual.State != "未導入") throw new IOException("導入先と製品識別を確認できません：" + actual.Detail);
             var package = InstallerAdapter.Load(catalog, definitions?.Invoke() ?? [tool]).Packages.SingleOrDefault(p => p.Id == tool.Id)
                 ?? throw new IOException("配布台帳に対象製品がありません：" + tool.Name);
             if (updateOnly)
             {
-                if (!MsixPolicy.Installed(actual) || !Version.TryParse(actual.Version, out var current))
+                if (!MsixPolicy.Installed(actual) || !ToolVersion.TryParse(actual.Version, out var current))
                     throw new IOException("更新直前に導入済みのバージョンを確認できませんでした。");
-                if (current >= Version.Parse(package.Version))
+                if (current >= ToolVersion.Parse(package.Version))
                     return new(tool.Id, "update", "スキップ", "導入済みのバージョンが公開版と同じか、それより新しいため更新対象外です。");
             }
-            if ((MsixPolicy.Installed(actual) || repair) && Version.TryParse(actual.Version, out var installedVersion) &&
-                Version.TryParse(package.Version, out var requestedVersion) && installedVersion > requestedVersion)
+            if ((MsixPolicy.Installed(actual) || repair) && ToolVersion.TryParse(actual.Version, out var installedVersion) &&
+                ToolVersion.TryParse(package.Version, out var requestedVersion) && installedVersion > requestedVersion)
                 throw new IOException("導入済み版より古い公開版へ戻す操作は行いません。");
             using var verified = tool.Msix != null ? await MsixPackageVerifier.Open(tool, package,
                 PathSafety.Resolve(Path.GetDirectoryName(Path.GetFullPath(catalog))!, package.File), msixSignature) : null;

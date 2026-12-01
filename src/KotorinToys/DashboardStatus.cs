@@ -12,8 +12,9 @@ internal sealed record ToolVersionView(string Installed, string Published, strin
         if (!release.Confirmed) return new(actual, release.Package == null ? "不明" : available + "（同梱台帳）", "公開版を確認できません", false);
         if (release.Prerelease) available += "（開発版）";
         if (installed.State == "未導入") return new(actual, available, "未導入", false);
-        if (!MsixPolicy.Installed(installed) || !Version.TryParse(installed.Version, out var current) ||
-            !Version.TryParse(release.Package?.Package.Version, out var published)) return new(actual, available, "導入版を確認できません", false);
+        // 3つの数字の版は4つ目を0として比べる（0.1.14 == 0.1.14.0 < 0.1.14.1）。
+        if (!MsixPolicy.Installed(installed) || !ToolVersion.TryParse(installed.Version, out var current) ||
+            !ToolVersion.TryParse(release.Package?.Package.Version, out var published)) return new(actual, available, "導入版を確認できません", false);
         return new(actual, available, current < published ? "更新あり" : current == published ? "公開版と同じ" : "公開版より新しい", current < published);
     }
 }

@@ -27,7 +27,7 @@ internal static class PackageCatalogReader
             {
                 if (value.DistributionStatus != "published" || package.Name != product.Name || package.AppId != product.AppId ||
                     package.Kind != TranscriptionDistribution.Kind || package.Signature != TranscriptionDistribution.Signature ||
-                    !System.Text.RegularExpressions.Regex.IsMatch(package.Version, @"^\d+\.\d+\.\d+$") ||
+                    !ToolVersion.IsRelease(package.Version) ||
                     !System.Text.RegularExpressions.Regex.IsMatch(package.Sha256, "^[a-f0-9]{64}$") ||
                     package.File != TranscriptionDistribution.FileName(package.Version))
                     throw new IOException("TranscriptionServerの配布定義が不正です。");
@@ -48,7 +48,7 @@ internal static class PackageCatalogReader
             }
             if (package.Name != product.Name || package.AppId != product.AppId
                 || package.Kind != "inno" || package.Id == "http-selector"
-                || !System.Text.RegularExpressions.Regex.IsMatch(package.Version, "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+                || !ToolVersion.IsRelease(package.Version)
                 || !System.Text.RegularExpressions.Regex.IsMatch(package.Sha256, "^[a-f0-9]{64}$")
                 || package.Signature != (value.DistributionStatus == "published" ? "unsigned-public-build" : "unsigned-local-build")
                 || package.File != $"{product.Name}-{package.Version}-setup.exe")

@@ -171,6 +171,7 @@ internal static class Program
                 DefinitionManagedProductTests.Run(root, fixtures, Check).GetAwaiter().GetResult();
                 Console.WriteLine($"PASS: {count} 件"); return 0;
             }
+            if (args.SequenceEqual(["--four-part-version-tests"])) { FourPartVersionTests.Run(root, fixtures, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--management-contract-tests"])) { CatalogTests(); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--public-release-cache-tests"])) { Task.Run(() => PublicReleaseCacheTests.Run(root, fixtures, Check)).GetAwaiter().GetResult(); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--public-release-cache-ui-tests"])) { PublicReleaseCacheUiTests.Run(root, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
@@ -404,6 +405,7 @@ internal static class Program
             FfmpegTests.Run(fixtures, Check).GetAwaiter().GetResult();
             PublicReleaseTests.Run(root, fixtures, Check).GetAwaiter().GetResult();
             PublicReleaseMetadataTests.Run(root, Check);
+            FourPartVersionTests.Run(root, fixtures, Check);
             PortableReleaseTests.Run(root, Check).GetAwaiter().GetResult();
             Task.Run(() => PublicReleaseCacheTests.Run(root, fixtures, Check)).GetAwaiter().GetResult();
             PublicReleaseCacheUiTests.Run(root, Check);

@@ -100,7 +100,7 @@ internal sealed partial class Dashboard
         {
             var left=(DataGridViewRow)a!;var right=(DataGridViewRow)b!;
             string x=left.Cells[column].Value?.ToString()??"",y=right.Cells[column].Value?.ToString()??"";
-            int order=column is "installed" or "published" && Version.TryParse(x,out var vx) && Version.TryParse(y,out var vy)
+            int order=column is "installed" or "published" && ToolVersion.TryParse(x,out var vx) && ToolVersion.TryParse(y,out var vy)
                 ?vx.CompareTo(vy):StringComparer.CurrentCultureIgnoreCase.Compare(x,y);
             if(order==0)order=StringComparer.Ordinal.Compare(left.Tag?.ToString(),right.Tag?.ToString());
             return descending?-order:order;

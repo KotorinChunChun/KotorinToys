@@ -21,7 +21,7 @@ internal static class PppaintDistribution
     internal static bool Valid(LocalPackage package) =>
         package.Id == Id && package.Name == Name && package.AppId == AppId && package.Kind == Kind &&
         package.Signature == Signature &&
-        System.Text.RegularExpressions.Regex.IsMatch(package.Version, @"^\d+\.\d+\.\d+$") &&
+        ToolVersion.IsRelease(package.Version) &&
         System.Text.RegularExpressions.Regex.IsMatch(package.Sha256, "^[a-f0-9]{64}$") &&
         package.File == FileName(package.Version);
 }

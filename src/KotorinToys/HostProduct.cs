@@ -6,7 +6,8 @@ internal static class HostProduct
 {
     public static ToolDefinition Definition { get; } = new("host", "KotorinToys", "KotorinToys.exe", "README.md",
         AppId: "KotorinToys", InstalledExecutable: "KotorinToys.exe", DistributionStatus: "published");
-    public static string CurrentVersion => typeof(HostProduct).Assembly.GetName().Version!.ToString(3);
+    // 4つ目が0なら従来どおり3つの数字。4つ目を持つ版を3つに切り詰めると、同じ版を更新候補として出し続けるため表示形式で返す。
+    public static string CurrentVersion => ToolVersion.Display(typeof(HostProduct).Assembly.GetName().Version!);
 
     public static void Validate(ReleasePackage item)
     {
@@ -19,8 +20,8 @@ internal static class HostProduct
     public static bool IsNewer(ReleasePackage item, string currentVersion)
     {
         Validate(item);
-        if (!Version.TryParse(currentVersion, out var current)) throw new IOException("現在の本体版を確認できません。");
-        return Version.Parse(item.Package.Version) > current;
+        if (!ToolVersion.TryParse(currentVersion, out var current)) throw new IOException("現在の本体版を確認できません。");
+        return ToolVersion.Parse(item.Package.Version) > current;
     }
 
     public static bool CanInstall(ReleasePackage item, string currentVersion, HostChannelTransition? transition = null)

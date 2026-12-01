@@ -29,15 +29,18 @@ internal sealed class PublicReleaseMetadata
         var candidates = releases.Where(r => !r.GetProperty("draft").GetBoolean() &&
                 (exactPrerelease.HasValue ? r.GetProperty("prerelease").GetBoolean() == exactPrerelease.Value : includePrerelease || !r.GetProperty("prerelease").GetBoolean()))
             .Select(r => (Release: r, Tag: r.GetProperty("tag_name").GetString()))
-            .Where(r => r.Tag != null && Regex.IsMatch(r.Tag, msix ? @"^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$" : @"^v[0-9]+\.[0-9]+\.[0-9]+$") && System.Version.TryParse(r.Tag[1..], out _))
-            .OrderByDescending(r => System.Version.Parse(r.Tag![1..])).ToArray();
+            // 非MSIXは X.Y.Z と同じ機能の修正版 X.Y.Z.N を受け付け、X.Y.Z を X.Y.Z.0 として並べる。MSIXは4つの数字のまま。
+            .Where(r => r.Tag != null && r.Tag.StartsWith('v') && (msix
+                ? Regex.IsMatch(r.Tag, @"^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$") && System.Version.TryParse(r.Tag[1..], out _)
+                : ToolVersion.IsRelease(r.Tag[1..])))
+            .OrderByDescending(r => ToolVersion.Parse(r.Tag![1..])).ToArray();
         if (candidates.Length == 0) throw new IOException("対応する公開リリースがありません。");
         return new(candidates[0].Release, candidates[0].Tag!);
     }
 
     public static HostUpdateChannel HostChannel(JsonElement list, string version)
     {
-        if (!Regex.IsMatch(version, @"^[0-9]+\.[0-9]+\.[0-9]+$") || !System.Version.TryParse(version, out _))
+        if (!ToolVersion.IsRelease(version))
             throw new IOException("現在の本体版を確認できません。");
         var matches = list.EnumerateArray().Where(r => !r.GetProperty("draft").GetBoolean() &&
             r.GetProperty("tag_name").GetString() == "v" + version).ToArray();
@@ -77,7 +80,7 @@ internal sealed class PublicReleaseMetadata
         if (hostUpdate) HostProduct.Validate(item);
         else ReleaseDownloader.Validate(new(1, [item]), [tool]);
         // 同梱済み固定版のasset差し替えを、オンライン台帳で許容しない。
-        if (fallback != null && System.Version.Parse(fallback.Package.Version) == System.Version.Parse(Version) &&
+        if (fallback != null && ToolVersion.Compare(fallback.Package.Version, Version) == 0 &&
             (fallback.Package != package || fallback.Length != item.Length))
             throw new IOException("同梱固定版の配布情報が変更されています。同じ版の差し替えは実行しません。");
         var hasDigest = installer.TryGetProperty("digest", out var digest) && digest.ValueKind == JsonValueKind.String;

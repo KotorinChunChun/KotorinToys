@@ -24,3 +24,19 @@ function Assert-CommonDistributionProducts([string[]]$Names) {
         }
     }
 }
+
+# 非MSIXの製品版：X.Y.Z、または同じ機能の修正版 X.Y.Z.N（N は1〜65535）。X.Y.Z.0 は X.Y.Z と書く。
+# 本体の src/KotorinToys/ToolVersion.cs と同じ規則。
+function Test-ToolReleaseVersion([string]$Version) {
+    if ($Version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$') { return $false }
+    $parsed = $null
+    if (-not [version]::TryParse($Version, [ref]$parsed)) { return $false }
+    return $parsed.Revision -eq -1 -or ($parsed.Revision -ge 1 -and $parsed.Revision -le 65535)
+}
+
+# EXEのFileVersionを配布台帳と照合する表記にする。4つ目が0なら従来どおり3つの数字。
+function Get-ToolFileVersionText($Info) {
+    $text = "$($Info.FileMajorPart).$($Info.FileMinorPart).$($Info.FileBuildPart)"
+    if ($Info.FilePrivatePart -gt 0) { $text += ".$($Info.FilePrivatePart)" }
+    return $text
+}
