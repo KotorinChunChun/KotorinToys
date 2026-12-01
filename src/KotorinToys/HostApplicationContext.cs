@@ -66,7 +66,6 @@ internal sealed class HostApplicationContext : ApplicationContext
                 while (ToolUpdateJob.IsRunning(settings.DirectoryPath))
                     await Task.Delay(500, lifetime.Token);
                 await (ensureTargets?.Invoke(lifetime.Token) ?? coordinator.StartViaTargets(lifetime.Token));
-                if (!exiting && !dashboard.Visible) await dashboard.RefreshAll();
             }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             catch (Exception ex) { Notify("自動起動を確認できません：" + ex.Message); }

@@ -16,7 +16,8 @@ internal sealed partial class Dashboard : BrandedForm
     string? catalogError, stateError;
     readonly Button install = new() { Name = "installSelected", Text = "インストール", AutoSize = true, Enabled = false };
     readonly Button update = new() { Name = "updateSelected", Text = "アップデート", AutoSize = true, Enabled = false };
-    readonly Button updateAll = new() { Name = "updateAll", Text = "すべて更新", AutoSize = true, Enabled = false };
+    const string UpdateAllText = "すべてのツールをアップデート";
+    readonly Button updateAll = new() { Name = "updateAll", Text = UpdateAllText, AutoSize = true, Enabled = false };
     readonly Label updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 2, 12, 8) };
     readonly Dictionary<string, InstallResult> updateResults = new();
     readonly Button uninstall = new() { Name = "uninstallSelected", Text = "アンインストール", AutoSize = true, Enabled = false };
@@ -47,6 +48,8 @@ internal sealed partial class Dashboard : BrandedForm
     Task? startupRefresh;
     Task? releaseRefresh;
     Task? stateRefresh, allRefresh;
+    readonly TimeProvider refreshClock;
+    long? lastAutomaticRefresh;
     readonly CancellationTokenSource lifetime = new();
     ReleasePackage?[] bundledPackages;
     readonly ReleaseCatalog? bundledCatalog;
@@ -73,8 +76,9 @@ internal sealed partial class Dashboard : BrandedForm
         Func<ToolDefinition,bool,Task<ToolState>>? controlExecution = null, ToolLocations? locations = null,
         Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, CancellationToken, Task<InstallResult[]>>? runInstalls = null,
         Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>>? runUpdates = null,
-        Func<string, bool>? confirmUpdates = null)
+        Func<string, bool>? confirmUpdates = null, TimeProvider? refreshClock = null)
     {
+        this.refreshClock = refreshClock ?? TimeProvider.System;
         manager = toolManager ?? new(root); tools = manager.Load();
         this.viewStore = viewStore ?? (settings == null ? null : new DashboardViewStore(settings.DirectoryPath));
         this.locations = locations ?? new();

@@ -29,7 +29,7 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
             return "本体対応インストーラーは未公開です。ポータブル版などの利用方法は「GitHubを開く」または「使い方」を確認してください。";
         if (publication is { Confirmed: false }) return ReleaseProblems.Explanation(publication);
         var package = catalog?.Packages.SingleOrDefault(p => p.Package.Id == tool.Id)?.Package;
-        if (package == null) return "照合済みの公開インストーラーがありません。「状態を更新」で再確認してください。";
+        if (package == null) return "照合済みの公開インストーラーがありません。一覧を開いて公開版の自動確認をお待ちください。";
         if (package.Name != tool.Name || package.AppId != tool.AppId ||
             package.Kind != PackageKind(tool) || tool.Msix != null && !MsixPolicy.Valid(package))
             return "公開配布情報と製品識別が一致しません。実行しません。";

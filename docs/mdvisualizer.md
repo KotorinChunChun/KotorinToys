@@ -1,6 +1,6 @@
 # MdVisualizerの導入と管理
 
-MdVisualizerは、Markdownや図表の閲覧・編集に使うアプリです。KotorinToys 0.1.16以降では、GitHubで公開されている署名付きMSIXを取得できます。本体を更新したら「状態を更新」を押し、MdVisualizerを選んでインストールしてください。
+MdVisualizerは、Markdownや図表の閲覧・編集に使うアプリです。KotorinToys 0.1.16以降では、GitHubで公開されている署名付きMSIXを取得できます。本体の一覧にMdVisualizerが表示されたら、選んでインストールしてください。
 
 「このMSIXの固定製品識別には未対応です」と表示された場合は、本体の版を確認してください。0.1.11などの旧本体では一覧に表示できてもMdVisualizerを導入できません。「本体アップデート」で0.1.16以降へ更新してください。
 

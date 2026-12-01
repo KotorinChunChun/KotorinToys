@@ -185,7 +185,7 @@ pwsh -File dev/scripts/start.ps1 -LocalCatalog
 
 本体回帰の`--operation-recorder-registration-tests`は定義・配信用config・公開先未設定・開発起動と未公開導入の操作可否を確認します。`pwsh -File dev/scripts/test-operation-recorder-registration.ps1`は本番の本体説明書同梱処理を隔離実行し、子の定義・README・管理連携ガイド・マニュアルを照合します。どちらも公開、インストーラー実行、実操作の記録は行いません。
 
-`-LocalCatalog`は開発用の明示指定です。本体へ`--local-catalog`と版別`logs/local-catalog-<実行ID>/settings`の専用設定先を渡し、`catalog/tools.json`のローカル一覧を使用します。「状態を更新」でもGitHubの一覧へ置換しません。通常の利用者設定・一覧キャッシュは変更しません。引数なし起動は従来どおりGitHubの配信用一覧を更新します。単一起動のMutexは共通のため、既存本体が動作中の場合はその画面を表示します。ローカル一覧へ切り替える際は本体を正常終了してから実行してください。
+`-LocalCatalog`は開発用の明示指定です。本体へ`--local-catalog`と版別`logs/local-catalog-<実行ID>/settings`の専用設定先を渡し、`catalog/tools.json`のローカル一覧を使用します。一覧表示中の自動確認でも、ローカルの一覧を使います。通常の利用者設定・一覧キャッシュは変更しません。引数なし起動は従来どおりGitHubの配信用一覧を更新します。単一起動のMutexは共通のため、既存本体が動作中の場合はその画面を表示します。ローカル一覧へ切り替える際は本体を正常終了してから実行してください。
 
 本体回帰の`--local-catalog-tests`は通常起動のキャッシュ利用、ローカル一覧によるOperationRecorderの保持、状態更新後の行とオンラインキャッシュの保持を検査します。
 

@@ -34,7 +34,7 @@ internal static class ToolActionPolicy
         if (operation == "start")
         {
             if (Transition(execution)) return ActionAvailability.Deny("状態を確認中、または起動・停止の処理中です。");
-            if (execution.State is not ("実行中" or "停止中")) return ActionAvailability.Deny("実行状態を確認できません。「状態を更新」で再確認してください。");
+            if (execution.State is not ("実行中" or "停止中")) return ActionAvailability.Deny("実行状態を確認できません。状態欄の表示が変わるまでお待ちください。");
             if (tool.Msix != null && installed.State != "導入済み") return ActionAvailability.Deny("署名付きMSIXの正式導入・対応版を確認してください。");
             if (!executableExists) return ActionAvailability.Deny("実行ファイルが見つかりません。先にインストール、または修復してください。");
             if (execution.State == "実行中" ? !Capability("show") : !Capability("silent-start") && !Capability("start")) return ActionAvailability.Deny("このアプリは本体からの起動・画面表示に対応していません。");
@@ -76,7 +76,7 @@ internal static class ToolActionPolicy
         if (operation == "install") return installed.State == "未導入"
             ? ActionAvailability.Allow("GitHub Releasesからインストールします。")
             : ActionAvailability.Deny(string.IsNullOrWhiteSpace(installed.Detail) ? "導入済み、または導入状態を確認できません。更新・修復を確認してください。" : installed.Detail);
-        if (!executableExists) return ActionAvailability.Deny("導入先の実行ファイルが見つかりません。状態を更新し、修復を確認してください。");
+        if (!executableExists) return ActionAvailability.Deny("導入先の実行ファイルが見つかりません。詳細欄で修復の案内を確認してください。");
         var view = ToolVersionView.Create(installed, release!);
         if (!view.CanUpdate) return ActionAvailability.Deny(installed.State is "導入済み" or "更新が必要" ? "新しい公開版が確認できません。同じ版や古い版へは更新しません。" : "正式導入済みのアプリだけアップデートできます。");
         return ActionAvailability.Allow("新しい公開版へアップデートします。設定・履歴は保持します。");

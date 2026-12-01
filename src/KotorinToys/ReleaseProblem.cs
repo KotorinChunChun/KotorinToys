@@ -12,8 +12,8 @@ internal static class ReleaseProblems
         .ToString("yyyy/MM/dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
     public static string RateLimitMessage(DateTimeOffset? retryAt) =>
         "GitHub公開情報の取得回数制限に達しました。" + (retryAt is { } value
-            ? $"解除予定：{JapanTime(value)}（日本時間）。その時刻までは再取得を行いません。解除後に「状態を更新」で再確認してください。"
-            : "解除予定時刻はGitHubから取得できません。少なくとも1分間は再取得を控え、時間をおいて「状態を更新」で再確認してください。");
+            ? $"解除予定：{JapanTime(value)}（日本時間）。その時刻以降に再確認できます。"
+            : "解除予定時刻はGitHubから取得できません。少なくとも1分間は再取得を控えます。");
     public static string Explanation(PublicRelease release) => !release.Confirmed && release.Problem == ReleaseProblem.RateLimit
         ? RateLimitMessage(release.RetryAt) : release.Detail;
     public static ReleaseProblem From(Exception error) => error switch

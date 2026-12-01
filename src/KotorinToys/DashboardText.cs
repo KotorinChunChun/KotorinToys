@@ -51,7 +51,7 @@ internal static class DashboardText
         if (!release.Confirmed && release.Problem == ReleaseProblem.RateLimit)
             return "対処：" + ReleaseProblems.Explanation(release);
         if (!release.Confirmed && release.Problem == ReleaseProblem.Connection)
-            return "対処：通信状態を確認し、時間をおいて「状態を更新」を押してください。配布形式の未対応とは別の状態です。";
+            return "対処：通信状態を確認し、一覧を開いて自動確認をお待ちください。";
         if (!release.Confirmed && release.Problem is ReleaseProblem.Unavailable or ReleaseProblem.Validation)
             return "対処：GitHubの公開ページと配布情報を確認してください。照合できない配布物は実行しません。";
         if (release.Portable != null)
@@ -61,9 +61,9 @@ internal static class DashboardText
         if (ToolActionPolicy.Evaluate("repair",tool,installed,execution,release).Enabled)
             return "対処：「修復」を押して、設定・履歴を保持したまま実行ファイルを入れ直してください。";
         if (installed.State is "修復が必要" or "確認できない") return "対処：導入先を確認し、必要なら配布元のsetupで修復してください。設定・履歴は削除しないでください。";
-        if (!release.Confirmed) return "対処：通信状態を確認し、時間をおいて「状態を更新」で再確認してください。未確認の版を最新とは判定しません。";
+        if (!release.Confirmed) return "対処：通信状態を確認し、一覧を開いて自動確認をお待ちください。";
         if (installed.State == "未導入") return "対処：このアプリを使うには「インストール」を押してください。開発用EXEがないことと、起動済みアプリの障害は別です。";
-        if (execution.State == "確認できない") return "対処：「状態を更新」で再確認してください。別配置・旧版・アプリの処理中で応答できない場合があります。強制終了は行いません。";
+        if (execution.State == "確認できない") return "対処：アプリの処理完了後に状態欄を確認してください。別配置や旧版が動いていると応答を確認できない場合があります。";
         return "";
     }
 }

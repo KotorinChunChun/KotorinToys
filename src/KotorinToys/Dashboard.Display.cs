@@ -25,8 +25,7 @@ internal sealed partial class Dashboard
         grid.AccessibleDescription = string.IsNullOrEmpty(issue)
             ? tools.Length == 0 ? "登録ツールなし（configで一覧が空に設定されています）" : "Ctrlキーで個別に、Shiftキーで範囲を複数選択できます。"
             : issue;
-        if (hostActions.Controls.Find("refresh", false).SingleOrDefault() is Button refresh)
-            tooltips.SetToolTip(refresh, string.IsNullOrEmpty(issue) ? "実行状態・一覧・公開版を更新します。公開情報は5分のキャッシュを使い、期限後に再取得します。取得制限の解除待ち中は通信しません。" : issue);
+        tooltips.SetToolTip(viewCount, string.IsNullOrEmpty(issue) ? "一覧は表示中に10分おきに確認します。" : issue);
         for (int i = 0; i < tools.Length; i++)
         {
             var row = RowFor(i);

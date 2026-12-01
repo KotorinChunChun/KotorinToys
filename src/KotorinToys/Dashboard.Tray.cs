@@ -12,15 +12,8 @@ internal sealed partial class Dashboard
         openApps.DropDown.ShowItemToolTips = true;
         menu.Items.Add(openApps);
 
-        var refresh = new ToolStripMenuItem("状態を更新", null, async (_, _) =>
-        {
-            if (!CanOperate) return;
-            await RefreshAll();
-            if (!UiClosed && !Visible) notify(catalogError ?? stateError ?? "一覧とアプリの状態を確認しました。");
-        }) { Name = "refresh" };
-        var updateApps = new ToolStripMenuItem("すべて更新", null, async (_, _) =>
+        var updateApps = new ToolStripMenuItem(UpdateAllText, null, async (_, _) =>
             await UpdateTools(all: true, notifyWhenHidden: true)) { Name = "updateAll" };
-        menu.Items.Add(refresh);
         menu.Items.Add(updateApps);
         menu.Items.Add(new ToolStripSeparator());
         var startup = showStartupSettings == null ? null : new ToolStripMenuItem("本体設定・自動起動", null,
@@ -36,7 +29,6 @@ internal sealed partial class Dashboard
             bool available = CanOperate;
             var hostAction = available ? ActionAvailability.Allow("") :
                 ActionAvailability.Deny("処理中です。完了するまでお待ちください。");
-            Apply(refresh, hostAction);
             Apply(hostUpdate, hostAction);
             if (startup != null) Apply(startup, hostAction);
             Apply(updateApps, available ? UpdateAvailability([], all: true) : hostAction);
