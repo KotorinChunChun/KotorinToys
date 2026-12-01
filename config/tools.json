@@ -740,10 +740,10 @@
     {
       "id": "rdp-manager",
       "name": "RdpManager",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "summary": "複数のリモートデスクトップ接続を一覧・サムネイル・タブで管理する",
       "category": "リモート操作",
-      "executable": "artifacts/release/v0.1.1/RdpManager.exe",
+      "executable": "artifacts/release/v0.1.2/RdpManager.exe",
       "installedExecutable": "RdpManager.exe",
       "appId": "KotorinToys.RdpManager",
       "manual": "docs/user-guide.md",
@@ -759,7 +759,17 @@
         "stop",
         "silent-start"
       ],
-      "runtimes": [],
+      "runtimes": [
+        {
+          "id": "dotnet-desktop-10-x64",
+          "name": ".NET 10 デスクトップ ランタイム（x64）",
+          "kind": "dotnet-desktop",
+          "major": 10,
+          "optional": false,
+          "feature": "すべての機能",
+          "guide": "https://dotnet.microsoft.com/ja-jp/download/dotnet/10.0"
+        }
+      ],
       "toolRoot": "tools/RdpManager"
     }
   ]

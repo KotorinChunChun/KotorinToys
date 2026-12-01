@@ -47,6 +47,7 @@ internal static class OnlineCatalogTests
         check(rdpManager is { AppId: "KotorinToys.RdpManager", InstalledExecutable: "RdpManager.exe", DistributionStatus: "published" } &&
             ProductIdentity.FromTool(rdpManager)?.Repository == "RdpManager" &&
             ToolInstallationRunner.PackageKind(rdpManager) == "inno" && ToolActionPolicy.InstallEntry(rdpManager).Enabled &&
+            rdpManager.Runtimes is [{ Kind: "dotnet-desktop", Major: 10, Optional: false }] &&
             rdpManager.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]),
             "RdpManagerの正式導入と管理操作を固定配布元の定義で有効にする");
         var transcription = bundled.Single(t => t.Id == transcriptionId);

@@ -436,7 +436,7 @@ internal static class Program
         Check(tools.Where(t => t.DistributionStatus == "unpublished").Select(t => t.Id).SequenceEqual(
             ["shortcut-key-counter", "http-selector", "operation-recorder", "script-sync", "agent-tasktray-viewer", "focus-translator", "echo-type"]),
             "ローカル一覧の未公開定義を区別");
-        Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" or "rdp-manager" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
+        Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
             "追加ランタイム不要のツールと他ツールの依存情報を保持");
         Check(tools.All(t => t.Capabilities?.Contains(t.Id is "md-visualizer" or "chuwitch-window" or "pppaint" ? "start" : "silent-start") == true &&
             t.SupportedEnvironment == "windows11-x64"), "22ツールの確認済み能力と環境");
