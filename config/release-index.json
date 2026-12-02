@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T10:53:33.5054582+00:00",
+  "generatedAt": "2026-12-02T23:32:15.6517568+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -35,7 +35,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "ChulipVideo-CSharp",
@@ -92,7 +93,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "ChunapTool",
@@ -192,7 +194,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "ChuwitchWindow",
@@ -366,7 +369,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "EchoType",
@@ -401,7 +405,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "EveryDB",
@@ -586,7 +591,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "HttpSelector",
@@ -880,12 +886,42 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "KotorinToys",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.26",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-02T23:32:00Z",
+          "assets": [
+            {
+              "name": "KotorinToys-0.1.26-setup.exe",
+              "state": "uploaded",
+              "size": 91795056,
+              "digest": "sha256:b7bc54b8bddf783e35a92761083df3dd7f2e8ec60dcf9e20012967ad63ba4d16",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.26/KotorinToys-0.1.26-setup.exe"
+            },
+            {
+              "name": "KotorinToys-packages.json",
+              "state": "uploaded",
+              "size": 389,
+              "digest": "sha256:4f5fd593bdfeb04d492b2beef03f576ae82b06f7b328d6365c649267b7197db1",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.26/KotorinToys-packages.json"
+            },
+            {
+              "name": "KotorinToys-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:d86a6ae5d0418a1cf45705e688a7f21ebfe8f7efc22d85b4dc333e6275334dd7",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.26/KotorinToys-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.25",
           "draft": false,
@@ -1524,7 +1560,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "LiveTextMarker",
@@ -1559,7 +1596,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "MdVisualizer",
@@ -1637,7 +1675,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "OfficeAssist",
@@ -1759,7 +1798,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "OperationRecorder",
@@ -1881,7 +1921,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "PPPaint",
@@ -1995,7 +2036,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "RdpManager",
@@ -2116,7 +2158,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "ReadingRepair",
@@ -2337,7 +2380,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "ShortcutKeyCounter",
@@ -2380,7 +2424,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "SmartPaste",
@@ -2473,7 +2518,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "SSCapture",
@@ -2885,7 +2931,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "TalkRecorder",
@@ -3065,7 +3112,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "TranscriptionServer",
@@ -3201,7 +3249,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "VoiceMixerMicRouter",
@@ -3557,7 +3606,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     },
     {
       "name": "VoiceMixerSpkRouter",
@@ -3693,7 +3743,8 @@
             }
           ]
         }
-      ]
+      ],
+      "withdrawn": []
     }
   ]
 }
