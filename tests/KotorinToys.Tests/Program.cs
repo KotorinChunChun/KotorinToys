@@ -221,20 +221,27 @@ internal static class Program
             {
                 Task.Run(async () =>
                 {
-                    var tool = ToolCatalog.Load(root).First();
-                    var settings = Path.Combine(fixtures, "detached-settings");
-                    using var closing = new CancellationTokenSource();
-                    var wait = ToolUpdateJob.Start(root, settings, [tool], new(1, []), closing.Token);
-                    closing.Cancel();
-                    try { await wait; }
-                    catch (OperationCanceledException) { }
-                    var directory = Directory.GetDirectories(Path.Combine(settings, "tool-updates")).Single();
-                    var receipt = Path.Combine(directory, "result.json");
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                    while (!File.Exists(receipt)) await Task.Delay(50, timeout.Token);
-                    var report = SelfUpdateFiles.Read<ToolUpdateReport>(receipt);
-                    Check(report.Finished && report.Results is [{ State: "失敗" }],
-                        "画面側の待機を取り消しても別プロセスが配布定義を検証し、結果を保存する");
+                    var tools = ToolCatalog.Load(root).Take(2).ToArray();
+                    foreach (string operation in new[] { "install", "update" })
+                    {
+                        var settings = Path.Combine(fixtures, "detached-settings-" + operation);
+                        using var closing = new CancellationTokenSource();
+                        var wait = ToolUpdateJob.Start(root, settings, tools, new(1, []), closing.Token, operation);
+                        closing.Cancel();
+                        try { await wait; }
+                        catch (OperationCanceledException) { }
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                        var report = ToolUpdateJob.Latest(settings);
+                        while (report?.Finished != true || ToolUpdateJob.IsRunning(settings))
+                        {
+                            await Task.Delay(50, timeout.Token);
+                            report = ToolUpdateJob.Latest(settings);
+                        }
+                        Check(report.Operation == operation &&
+                            report.Results.Select(result => result.Id).SequenceEqual(tools.Select(tool => tool.Id)) &&
+                            report.Results.All(result => result.Operation == operation && result.State == "失敗"),
+                            "画面側の待機を取り消しても別プロセスが導入・更新それぞれの結果を全件保存する");
+                    }
                 }).GetAwaiter().GetResult();
                 return 0;
             }
@@ -453,7 +460,16 @@ internal static class Program
             Version.TryParse(mic.Version, out var micVersion) && micVersion >= new Version(1, 0, 18) &&
             mic.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]), "MicRouterの固定識別と管理契約を登録");
         var contract=File.ReadAllText(Path.Combine(root,"contracts","ManagementEndpoint.cs")).Replace("\r\n", "\n");
-        Check(new[] {"tools/LiveTextMarker/source/ManagementEndpoint.cs","tools/SmartPaste/SmartPaste/ManagementEndpoint.cs","tools/SSCapture/src/SSCapture/ManagementEndpoint.cs"}.All(path=>File.ReadAllText(Path.Combine(root,path)).Replace("\r\n", "\n")==contract),"改行形式を除く共通管理実装と3子コピーの一致");
+        // 各子の導入済み版は順次移行する。版の出力行だけは、承認済みの旧表現も受け入れる。
+        bool MatchesManagementContract(string copy, string original)
+        {
+            var expected = original.Replace("\r\n", "\n").TrimEnd();
+            var actual = copy.Replace("\r\n", "\n").TrimEnd();
+            return actual == expected || actual == expected.Replace(
+                "version.ToString(version.Revision > 0 ? 4 : 3)",
+                "$\"{version.Major}.{version.Minor}.{version.Build}\"", StringComparison.Ordinal);
+        }
+        Check(new[] {"tools/LiveTextMarker/source/ManagementEndpoint.cs","tools/SmartPaste/SmartPaste/ManagementEndpoint.cs","tools/SSCapture/src/SSCapture/ManagementEndpoint.cs"}.All(path=>MatchesManagementContract(File.ReadAllText(Path.Combine(root,path)), contract)), "共通管理実装と3子コピーの一致（移行前の版表記も許可）");
         foreach (var name in new[] { "CapchunScreen", "ChulipVideo", "ChunapTool" })
         {
             string Normalize(string value) => value.Replace("\r\n", "\n").TrimEnd();
@@ -464,7 +480,8 @@ internal static class Program
                 "ChunapTool" => File.ReadAllText(Path.Combine(root, "contracts", "ManagementEndpoint.Resilient.cs")),
                 _ => contract
             };
-            Check(Normalize(File.ReadAllText(Path.Combine(directory, "ManagementEndpoint.cs"))) == Normalize(approvedContract), name + " 管理契約の承認済みコピーが一致");
+            Check(MatchesManagementContract(File.ReadAllText(Path.Combine(directory, "ManagementEndpoint.cs")), approvedContract),
+                name + " 管理契約の承認済みコピーが一致（移行前の版表記も許可）");
             Check(Normalize(File.ReadAllText(Path.Combine(directory, "ManagedToolContext.cs"))) == Normalize(File.ReadAllText(Path.Combine(root, "contracts", "ManagedToolContext.cs"))), name + " 無表示起動・正常終了の共通コピーが一致");
         }
         Check(tools.All(t => File.Exists(PathSafety.Resolve(PathSafety.Resolve(root,t.ToolRoot), t.Manual))), "論理ルート基準の文書参照");

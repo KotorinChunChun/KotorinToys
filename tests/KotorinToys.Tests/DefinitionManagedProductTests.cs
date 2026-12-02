@@ -28,7 +28,13 @@ internal static class DefinitionManagedProductTests
             using var form=new Dashboard(root,toolManager:new(root,catalogSource:source),
                 detectInstallation:_=>new("未導入",null,null,null),executionCheck:(_,_)=>Task.FromResult(new ToolState("停止中")),
                 releaseCheck:(_,_,_)=>Task.FromResult(new PublicRelease(item,true,true,"fixture")),
-                showToolInstaller:(id,operation,_)=>{check(id==added.Id && operation=="install","新規定義の選択1件を導入画面へ渡す");installs++;},notify:text=>throw new IOException(text));
+                runInstalls: (targets, _, _) =>
+                {
+                    var tool = targets.Single();
+                    check(tool.Id == added.Id, "新規定義の選択1件をバックグラウンドの導入処理へ渡す");
+                    installs++;
+                    return Task.FromResult<InstallResult[]>([new(tool.Id, "install", "成功", "検証済み")]);
+                }, notify:text=>throw new IOException(text));
             form.CreateControl();Pump(form.RefreshAll());
             var grid=(DataGridView)form.Controls.Find("toolTable",true).Single();
             check(grid.Rows.Count==1 && grid.Rows[0].Cells["tool"].Value?.ToString()==added.Name,"新規定義を本体再起動なしで一覧へ反映");

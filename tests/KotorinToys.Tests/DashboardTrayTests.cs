@@ -50,9 +50,11 @@ internal static class DashboardTrayTests
         check(hostUpdates == 1 && !dashboard.Visible, "トレイから管理画面を出さずに本体更新を開く");
 
         var update = menu.Items["updateAll"]!;
+        check(menu.Items["refresh"] == null && update.Text == "すべてのツールをアップデート",
+            "トレイの手動状態更新を削除し、本体と同じ一括アップデートの操作名を表示");
         update.PerformClick();
         check(confirmation == 1 && dashboard.CanOperate && notices.Last().Contains("取り消しました"),
-            "トレイのすべて更新は一度確認し、取消結果を通知");
+            "トレイの一括アップデートは一度確認し、取消結果を通知");
         approve = true;
         update.PerformClick();
         var opening = typeof(ContextMenuStrip).GetMethod("OnOpening", BindingFlags.Instance | BindingFlags.NonPublic)!;

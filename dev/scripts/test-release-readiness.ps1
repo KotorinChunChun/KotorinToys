@@ -1,7 +1,7 @@
 param(
     [string]$ProjectRoot,
     [switch]$Online,
-    [ValidatePattern('^v\d+\.\d+\.\d+$')][string]$RecordVersion
+    [ValidatePattern('^v\d+\.\d+\.\d+(?:\.[1-9]\d*)?$')][string]$RecordVersion
 )
 $ErrorActionPreference='Stop'
 $project=if($ProjectRoot){[IO.Path]::GetFullPath($ProjectRoot)}else{Split-Path (Split-Path $PSScriptRoot)}

@@ -3,7 +3,7 @@ param(
     [ValidateSet('KotorinToys','LiveTextMarker','SmartPaste','SSCapture')]
     [string[]]$Products=@('KotorinToys','LiveTextMarker','SmartPaste','SSCapture'),
     [switch]$CustomValidationDirectory,
-    [ValidatePattern('^v\d+\.\d+\.\d+$')][string]$RecordVersion
+    [ValidatePattern('^v\d+\.\d+\.\d+(?:\.[1-9]\d*)?$')][string]$RecordVersion
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path (Split-Path $PSScriptRoot)

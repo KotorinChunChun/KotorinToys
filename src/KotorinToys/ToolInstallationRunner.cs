@@ -3,7 +3,7 @@ namespace KotorinToys;
 // 対象ごとに取得と実行を完結させ、未対応製品や1件の失敗を他製品へ波及させない。
 internal sealed class ToolInstallationRunner(ToolManager manager,
     Func<ReleaseCatalog, ToolDefinition, IProgress<string>?, CancellationToken, Task<string>>? prepare = null,
-    Func<ToolDefinition, string, string?, CancellationToken, Task<InstallResult>>? execute = null)
+    Func<ToolDefinition, string, string?, CancellationToken, Task<InstallResult>>? execute = null, bool newInstallationOnly = false)
 {
     internal static bool HasPublicInstaller(ToolDefinition tool) =>
         tool.Msix != null || tool.DistributionStatus == "published" || TranscriptionDistribution.Supports(tool);
@@ -29,7 +29,7 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
             return "本体対応インストーラーは未公開です。ポータブル版などの利用方法は「GitHubを開く」または「使い方」を確認してください。";
         if (publication is { Confirmed: false }) return ReleaseProblems.Explanation(publication);
         var package = catalog?.Packages.SingleOrDefault(p => p.Package.Id == tool.Id)?.Package;
-        if (package == null) return "照合済みの公開インストーラーがありません。「状態を更新」で再確認してください。";
+        if (package == null) return "照合済みの公開インストーラーがありません。一覧を開いて公開版の自動確認をお待ちください。";
         if (package.Name != tool.Name || package.AppId != tool.AppId ||
             package.Kind != PackageKind(tool) || tool.Msix != null && !MsixPolicy.Valid(package))
             return "公開配布情報と製品識別が一致しません。実行しません。";
@@ -83,14 +83,17 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
     async Task<string> Prepare(ReleaseCatalog catalog, ToolDefinition tool, IProgress<string>? progress, CancellationToken cancellation)
     {
         using var downloader = new ReleaseDownloader();
-        return await downloader.Prepare(catalog, [tool],
+        var path = await downloader.Prepare(catalog, [tool],
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotorinToys", "packages"), progress, cancellation);
+        using var releases = new PublicReleaseClient();
+        await releases.RequirePublished(tool, catalog.Packages.Single(), cancellation);
+        return path;
     }
 
     async Task<InstallResult> Execute(ToolDefinition tool, string operation, string? path, CancellationToken cancellation)
     {
         var adapter = new InstallerAdapter(manager);
         return (await new InstallationQueue(adapter, new ToolUpdateCoordinator(manager, adapter))
-            .Run([tool], operation, path, cancellation: cancellation)).Single();
+            .Run([tool], operation, path, cancellation: cancellation, newInstallationOnly: newInstallationOnly)).Single();
     }
 }

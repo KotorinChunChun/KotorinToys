@@ -66,6 +66,9 @@ internal static class HostReleaseTests
             check(denied, "本体の製品識別・hash・サイズ・ファイル名を検証");
         }
         check(HostProduct.IsNewer(item, "0.1.0") && !HostProduct.IsNewer(item, "0.1.1") && !HostProduct.IsNewer(item, "1.0.0"), "自己更新は新しい版だけ・同版と旧版を拒否");
+        var correction = item with { Package = package with { Version = "0.1.1.1", File = "KotorinToys-0.1.1.1-setup.exe" } };
+        check(HostProduct.IsNewer(correction, "0.1.1") && !HostProduct.IsNewer(correction, "0.1.1.1") &&
+            !HostProduct.IsNewer(correction, "0.1.2"), "本体は3成分から4成分へ自己更新でき、同版や次版からの降格を拒否");
         var switchToStable = new HostChannelTransition(HostUpdateChannel.Preview, HostUpdateChannel.Stable, "backup/manifest.json");
         check(HostProduct.CanInstall(item, "0.2.0", switchToStable) && !HostProduct.CanInstall(item, "0.2.0"),
             "確認済みの別チャネル切替だけ古い版を許可する");

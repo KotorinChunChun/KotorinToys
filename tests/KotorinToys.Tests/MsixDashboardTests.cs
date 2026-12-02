@@ -22,6 +22,12 @@ internal static class MsixDashboardTests
         using var form = new Dashboard(root, releaseCheck: (t, _, _) => Task.FromResult(releases[Array.FindIndex(tools, tool => tool.Id == t.Id)]),
             detectInstallation: t => actual[Array.FindIndex(tools, tool => tool.Id == t.Id)],
             showToolInstaller: (id, operation, catalog) => calls.Add(id + ":" + operation + ":" + catalog?.Packages.Single().Package.Kind),
+            runInstalls: (targets, catalog, _) =>
+            {
+                var tool = targets.Single();
+                calls.Add(tool.Id + ":install:" + catalog.Packages.Single().Package.Kind);
+                return Task.FromResult<InstallResult[]>([new(tool.Id, "install", "成功", "検証済み")]);
+            },
             runUpdates: (targets, catalog, _, _) =>
             {
                 calls.Add(targets.Single().Id + ":update:" + catalog.Packages.Single().Package.Kind);

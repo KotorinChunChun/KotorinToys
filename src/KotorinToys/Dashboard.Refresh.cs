@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace KotorinToys;
 
 internal sealed partial class Dashboard
@@ -22,6 +24,18 @@ internal sealed partial class Dashboard
         catch (Exception ex) { if (!IsDisposed) { stateError = "状態取得失敗：" + ex.Message; UpdateDetails(); } }
     }
 
+    internal async Task<bool> RefreshVisibleDashboard()
+    {
+        if (UiClosed || !Visible ||
+            (lastAutomaticRefresh is { } previous && refreshClock.GetElapsedTime(previous) < TimeSpan.FromMinutes(10)) ||
+            !CanOperate)
+            return false;
+
+        lastAutomaticRefresh = refreshClock.GetTimestamp();
+        await RefreshAll();
+        return true;
+    }
+
     internal Task RefreshAll()
     {
         if (busy || IsDisposed) return Task.CompletedTask;
@@ -43,7 +57,10 @@ internal sealed partial class Dashboard
             {
                 var result = await source.Refresh(lifetime.Token);
                 if (IsDisposed) return;
-                if (result.Accepted) ReplaceTools(result.Tools);
+                // 定義が同じなら選択行やスクロール位置を保ったまま状態だけ更新する。
+                if (result.Accepted && JsonSerializer.Serialize(result.Tools, ToolCatalog.Json) !=
+                    JsonSerializer.Serialize(tools, ToolCatalog.Json))
+                    ReplaceTools(result.Tools);
                 catalogError = result.Accepted ? null : result.Detail;
                 UpdateDetails();
             }

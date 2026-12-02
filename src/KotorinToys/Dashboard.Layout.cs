@@ -52,8 +52,6 @@ internal sealed partial class Dashboard
         }
         github.Click += (_, _) => OpenRepository(); actions.Controls.Add(github);
         updateAll.Click += async (_, _) => await UpdateTools(all: true); hostActions.Controls.Add(updateAll);
-        var refresh = new Button { Text = "状態を更新", Name = "refresh", AutoSize = true };
-        refresh.Click += async (_, _) => await RefreshAll(); hostActions.Controls.Add(refresh);
         if (showStartupSettings != null)
         {
             var button = new Button { Text = "本体設定・自動起動", Name = "hostSettings", AutoSize = true };
@@ -75,8 +73,18 @@ internal sealed partial class Dashboard
         ActionHints.Attach(actions, tooltips); ActionHints.Attach(hostActions, tooltips);
         ActionHints.Attach(layout, tooltips);
         ApplySnapshot(installations, states, releases);
-        Shown += async (_, _) => { RestoreBackgroundUpdate(); await RefreshAll(); };
-        timer.Tick += async (_, _) => { if (!busy) { RestoreBackgroundUpdate(); await RefreshStates(); } };
+        VisibleChanged += async (_, _) =>
+        {
+            if (!Visible || UiClosed) return;
+            RestoreBackgroundJob();
+            await RefreshVisibleDashboard();
+        };
+        timer.Tick += async (_, _) =>
+        {
+            if (busy || UiClosed) return;
+            RestoreBackgroundJob();
+            if (!await RefreshVisibleDashboard()) await RefreshStates();
+        };
     }
 
     void SelectOne(int row, string column)

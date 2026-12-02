@@ -86,7 +86,7 @@ internal sealed class ManagementEndpoint : IDisposable
                     // 応答を読まないクライアントで受付が止まらないよう、書込みにも同じ期限を適用する。
                     await writer.WriteLineAsync(JsonSerializer.Serialize(new {
                         protocolVersion = 2, requestId, pid = Environment.ProcessId, ready = uiReady,
-                        version = version == null ? null : $"{version.Major}.{version.Minor}.{version.Build}",
+                        version = version == null ? null : version.ToString(version.Revision > 0 ? 4 : 3),
                         launchOrigin = LaunchOrigin, capabilities, result, detail, shortcuts = keyState
                     }).AsMemory(), deadline.Token);
                     // 終了要求の受理を返してから、既存の正常終了へ渡す。完了はクライアントがプロセスで確認する。

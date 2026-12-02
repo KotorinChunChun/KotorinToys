@@ -12,16 +12,17 @@ internal static class SelfUpdateWorkflowTests
         var bytes = "インストーラーではないfixture"u8.ToArray();
         var package = new LocalPackage("host", "KotorinToys", "0.1.1", "KotorinToys", "KotorinToys-0.1.1-setup.exe",
             Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), "unsigned-public-build");
-        SelfUpdatePlan NewPlan() => new(1, Guid.NewGuid().ToString("N"), root, settings, 12345, DateTime.UtcNow.Ticks,
-            "0.1.0", new(package, bytes.Length), "download-" + new string('0', 32) + "/packages.json");
+        SelfUpdatePlan NewPlan(LocalPackage? target = null) => new(1, Guid.NewGuid().ToString("N"), root, settings, 12345, DateTime.UtcNow.Ticks,
+            "0.1.0", new(target ?? package, bytes.Length), "download-" + new string('0', 32) + "/packages.json");
         async Task Scenario(string name, bool stop = true, string installState = "成功", bool restart = true,
             bool corrupt = false, bool wrongCatalog = false, bool wrongParent = false, bool wrongRoot = false,
-            bool readyFailure = false, bool installFailure = false, bool cancel = false, bool wrongInstalledVersion = false, bool checkLocks = false)
+            bool readyFailure = false, bool installFailure = false, bool cancel = false, bool wrongInstalledVersion = false, bool checkLocks = false, bool correction = false)
         {
-            var plan = NewPlan(); var job = PathSafety.Resolve(settings, "updates/" + plan.Id);
+            var target = correction ? package with { Version = "0.1.0.1", File = "KotorinToys-0.1.0.1-setup.exe" } : package;
+            var plan = NewPlan(target); var job = PathSafety.Resolve(settings, "updates/" + plan.Id);
             var catalog = PathSafety.Resolve(job, plan.Catalog); Directory.CreateDirectory(Path.GetDirectoryName(catalog)!);
-            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(catalog)!, package.File), corrupt ? [1] : bytes);
-            SelfUpdateFiles.Write(catalog, new PackageCatalog(1, "published", [wrongCatalog ? package with { Version = "0.1.2", File = "KotorinToys-0.1.2-setup.exe" } : package]));
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(catalog)!, target.File), corrupt ? [1] : bytes);
+            SelfUpdateFiles.Write(catalog, new PackageCatalog(1, "published", [wrongCatalog ? target with { Version = "0.1.2", File = "KotorinToys-0.1.2-setup.exe" } : target]));
             var order = new List<string>(); var results = new List<SelfUpdateResult>(); string version = "0.1.0";
             using var cancellation = new CancellationTokenSource();
             var operations = new SelfUpdateOperations(
@@ -31,7 +32,7 @@ internal static class SelfUpdateWorkflowTests
                 {
                     order.Add("ready");
                     if (checkLocks)
-                        foreach (var lockedPath in new[] { catalog, Path.Combine(Path.GetDirectoryName(catalog)!, package.File) })
+                        foreach (var lockedPath in new[] { catalog, Path.Combine(Path.GetDirectoryName(catalog)!, target.File) })
                         {
                             bool blocked = false;
                             try { using var edit = new FileStream(lockedPath, FileMode.Open, FileAccess.Write, FileShare.Read); }
@@ -46,7 +47,7 @@ internal static class SelfUpdateWorkflowTests
                 _ =>
                 {
                     order.Add("install"); if (installFailure) throw new IOException("導入失敗");
-                    if (installState == "成功" && !wrongInstalledVersion) version = "0.1.1";
+                    if (installState == "成功" && !wrongInstalledVersion) version = target.Version;
                     return Task.FromResult(new InstallResult("host", "install", installState, "fixture", installState == "成功" ? 0 : 3010));
                 },
                 () => { order.Add("restart"); return Task.FromResult(restart); },
@@ -64,6 +65,13 @@ internal static class SelfUpdateWorkflowTests
                     results.Count == 2 && results[0].Restarted == false && results[1] == result, name);
         }
         await Scenario("自己更新は再検証・準備承認・正常終了・導入・再起動の順序を守る");
+        var savedSettings = Path.Combine(settings, "settings.json");
+        var savedHistory = Path.Combine(settings, "history.json");
+        File.WriteAllText(savedSettings, "isolated settings");
+        File.WriteAllText(savedHistory, "isolated history");
+        await Scenario("3成分版から訂正版への上書きで4成分版と再起動を確認", correction: true);
+        check(File.ReadAllText(savedSettings) == "isolated settings" && File.ReadAllText(savedHistory) == "isolated history",
+            "訂正版の自己更新試験で既存の設定と履歴を保持");
         await Scenario("正常終了拒否では導入・再起動を実行しない", stop: false);
         await Scenario("再検証hash不一致では本体を停止しない", corrupt: true);
         await Scenario("計画と台帳の不一致では本体を停止しない", wrongCatalog: true);

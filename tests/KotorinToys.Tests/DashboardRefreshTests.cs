@@ -41,8 +41,11 @@ internal static class DashboardRefreshTests
         check(form.Controls.Find("start", true).Single().Text == "起動 / 設定を開く" && form.Controls.Find("stop", true).Single().Text == "停止させる" &&
             form.Controls.Find("manual", true).Single().Text == "使い方を開く" && update.Text == "アップデート", "選択ツールの操作名を追加依頼どおり変更");
         check(!selectedRow.Controls.Cast<Control>().Concat(hostRow.Controls.Cast<Control>()).Any(c => c.Text == "公開版を確認"), "独立した公開版確認ボタンを削除");
+        var updateAll = form.Controls.Find("updateAll", true).Single();
+        check(form.Controls.Find("refresh", true).Length == 0 && updateAll.Text == "すべてのツールをアップデート",
+            "手動の状態更新ボタンを削除し、一括アップデートの操作名を表示");
         check(form.Controls.Find("start", true).Single().Parent == selectedRow && update.Parent == selectedRow &&
-            form.Controls.Find("refresh", true).Single().Parent == hostRow && selectedRow.Bottom <= hostRow.Top, "選択アプリ操作と本体全体操作は別行");
+            updateAll.Parent == hostRow && selectedRow.Bottom <= hostRow.Top, "選択アプリ操作と本体全体操作は別行");
         grid.CurrentCell = grid.Rows[1].Cells[0];
         check(!update.Enabled, "公開版未照合のアップデートは無効");
         var first = form.RefreshReleases(); var second = form.RefreshReleases();
@@ -73,7 +76,52 @@ internal static class DashboardRefreshTests
         Pump(form.RefreshAll());
         check(requests == before + tools.Length, "状態更新にも公開版の再取得を含む");
         CheckClosingDuringRefresh(root, tools.Length, check);
+        CheckVisibleRefresh(root, tools.Length, check);
         RepositoryButtonTests.Run(root, check);
+    }
+
+    static void CheckVisibleRefresh(string root, int toolCount, Action<bool, string> check)
+    {
+        var clock = new RefreshClock();
+        int requests = 0;
+        using var form = new Dashboard(root, refreshClock: clock,
+            detectInstallation: _ => new("未導入", null, null, null),
+            executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")),
+            releaseCheck: (_, package, _) =>
+            {
+                requests++;
+                return Task.FromResult(new PublicRelease(package, package != null, false, "検証用"));
+            },
+            runUpdates: (_, _, _, _) => Task.FromResult<InstallResult[]>([]));
+
+        Pump(form.RefreshVisibleDashboard());
+        check(requests == 0, "トレイ起動では公開情報を自動取得しない");
+        form.Show();
+        check(requests == toolCount, "初めて一覧を表示したら公開情報を取得する");
+        clock.Advance(TimeSpan.FromMinutes(9));
+        Pump(form.RefreshVisibleDashboard());
+        form.Hide();
+        form.Show();
+        check(requests == toolCount, "10分以内は開き直しても通信しない");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Pump(form.RefreshVisibleDashboard());
+        Pump(form.RefreshVisibleDashboard());
+        check(requests == 2 * toolCount, "表示中は10分経過後に一度だけ情報を取得する");
+        form.Hide();
+        clock.Advance(TimeSpan.FromHours(1));
+        Pump(form.RefreshVisibleDashboard());
+        check(requests == 2 * toolCount, "トレイ格納中は間隔を過ぎても通信しない");
+        form.Show();
+        check(requests == 3 * toolCount, "間隔を過ぎてトレイから開いたときに情報を取得する");
+    }
+
+    sealed class RefreshClock : TimeProvider
+    {
+        long timestamp;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => timestamp;
+        public void Advance(TimeSpan elapsed) => timestamp += elapsed.Ticks;
     }
 
     static void CheckClosingDuringRefresh(string root, int toolCount, Action<bool, string> check)

@@ -13,7 +13,7 @@ internal static class HostProduct
     {
         PackageCatalogReader.Validate(new(1, "published", [item.Package]));
         if (item.Package.Id != Definition.Id || item.Package.Name != Definition.Name || item.Package.AppId != Definition.AppId ||
-            item.Length is <= 0 or > 512L * 1024 * 1024 || !Version.TryParse(item.Package.Version, out _))
+            item.Length is <= 0 or > 512L * 1024 * 1024 || !ToolVersion.IsRelease(item.Package.Version))
             throw new IOException("本体の更新配布物ではありません。");
     }
 
@@ -27,7 +27,7 @@ internal static class HostProduct
     public static bool CanInstall(ReleasePackage item, string currentVersion, HostChannelTransition? transition = null)
     {
         Validate(item);
-        if (!Version.TryParse(currentVersion, out _)) throw new IOException("現在の本体版を確認できません。");
+        if (!ToolVersion.IsRelease(currentVersion)) throw new IOException("現在の本体版を確認できません。");
         if (transition == null) return IsNewer(item, currentVersion);
         if (transition.From is not (HostUpdateChannel.Unknown or HostUpdateChannel.Stable or HostUpdateChannel.Preview) ||
             transition.To is not (HostUpdateChannel.Stable or HostUpdateChannel.Preview) || transition.From == transition.To ||

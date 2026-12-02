@@ -104,6 +104,8 @@ internal sealed class HostSelfUpdateService(string settingsDirectory, string? pr
                 if (ready.Id != id || ready.WorkerPid != launched.Id || !SelfUpdateFiles.SamePath(launched.MainModule?.FileName, worker))
                     throw new IOException("更新プロセスの準備完了応答が一致しません。");
                 cancellation.ThrowIfCancellationRequested();
+                using var releases = new PublicReleaseClient();
+                await releases.RequirePublished(HostProduct.Definition, release, deadline.Token);
                 if (BlockReason() is { } changed) throw new IOException(changed);
                 progress.Report("準備完了。本体だけを正常終了して更新し、再起動します。子ツールは停止しません。");
                 // このファイル確定後は更新プロセスが責任を持つ。本体終了前の失敗・取消では確定しない。

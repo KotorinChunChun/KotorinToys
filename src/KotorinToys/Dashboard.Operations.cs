@@ -85,38 +85,19 @@ internal sealed partial class Dashboard
     {
         if (requested is not ("install" or "update" or "repair" or "uninstall")) throw new ArgumentException("未対応の操作です。", nameof(requested));
         if (requested == "update") { await UpdateTools(all: false); return; }
-        if (busy || refreshingCatalog || checkingReleases || IsDisposed) return;
+        if (requested == "install") { await InstallSelected(); return; }
         var selected = SelectedRows();
-        if (selected.Length > 1)
-        {
-            if (requested == "install") await InstallBatch(selected);
-            return;
-        }
-        var index = selected.Length == 1 ? selected[0] : -1;
-        if (index < 0 || index >= tools.Length) return;
+        if (selected.Length != 1 || checkingReleases || !TryBeginOperation()) return;
+        var index = selected[0];
         var tool = tools[index];
-        if (requested == "install" && ToolActionPolicy.InstallEntry(tool) is { Enabled: false } entry)
-        { ShowOperationFailure(tool.Name + "：" + entry.Reason, tool.Id); return; }
-        if (!TryBeginOperation()) return;
         try
         {
-            if (requested != "uninstall") await RefreshReleases();
+            if (requested == "repair") await RefreshReleases();
             await RefreshStates(true);
-            if (IsDisposed) return;
-            var actual = installations[index];
-            if (requested == "install" && MsixPolicy.Installed(actual)) requested = "update";
+            if (UiClosed) return;
             var availability = Availability(index, requested, true);
             if (!availability.Enabled) { ShowOperationFailure(tool.Name + "：" + availability.Reason, tool.Id); return; }
             var catalog = ConfirmedCatalog();
-            string? reason = requested == "uninstall" ? ToolInstallationRunner.UnsupportedReason(tool) : ToolInstallationRunner.PublicReason(tool, catalog, releases[index]);
-            if (reason != null) { ShowOperationFailure(tool.Name + "：" + reason, tool.Id); return; }
-            if (requested == "uninstall")
-            {
-                if (!ToolInstallationRunner.CanUninstall(tool, actual))
-                { ShowOperationFailure(tool.Name + (tool.Msix != null ? "：署名付きMSIXの正式登録を確認できません。" : "：正式導入と削除プログラムを確認できません。"), tool.Id); return; }
-            }
-            else if (requested != "repair" && (requested == "install" ? actual.State != "未導入" : !ToolVersionView.Create(actual, releases[index]).CanUpdate))
-            { ShowOperationFailure(tool.Name + "：導入状態または公開版が変わりました。状態を更新して確認してください。", tool.Id); return; }
             operationErrors.Remove(tool.Id);
             updateResults.Remove(tool.Id);
             showToolInstaller(tool.Id, requested, catalog);
@@ -126,31 +107,82 @@ internal sealed partial class Dashboard
         finally { EndOperation(); }
     }
 
-    async Task InstallBatch(int[] selected)
+    async Task InstallSelected()
     {
-        if (!BatchInstallAvailability(selected).Enabled || !TryBeginOperation()) return;
+        if (!CanOperate || checkingReleases) return;
+        var selected = SelectedRows();
+        if (selected.Length == 0) return;
+        if (selected.Length > 1 && !BatchInstallAvailability(selected).Enabled) return;
+        if (selected.Length == 1 && ToolActionPolicy.InstallEntry(tools[selected[0]]) is { Enabled: false } entry)
+        {
+            var tool = tools[selected[0]];
+            ShowOperationFailure(tool.Name + "：" + entry.Reason, tool.Id);
+            return;
+        }
+        if (!TryBeginOperation()) return;
+        string operation = "install";
+        bool handedOff = false;
         try
         {
+            SetUpdateStatus("インストールを確認しています…");
             await RefreshReleases();
+            if (stateRefresh is { IsCompleted: false } pending) await pending;
             await RefreshStates(true);
-            if (IsDisposed) return;
-            var rule = BatchInstallAvailability(selected, true);
-            if (!rule.Enabled) { ShowOperationFailure(rule.Reason); return; }
-            var catalog = ConfirmedCatalog();
+            if (UiClosed) return;
+            if (stateError != null) { SetUpdateStatus(stateError); return; }
+
+            // 一覧で1件選んだ場合の既存の更新導線を維持する。
+            if (selected.Length == 1 && MsixPolicy.Installed(installations[selected[0]])) operation = "update";
+            var targets = new List<ToolDefinition>();
+            var results = new List<InstallResult>();
             foreach (int index in selected)
             {
                 var tool = tools[index];
-                if (ToolInstallationRunner.PublicReason(tool, catalog, releases[index]) is { } reason)
-                { ShowOperationFailure(tool.Name + "：" + reason, tool.Id); return; }
                 operationErrors.Remove(tool.Id);
+                updateResults.Remove(tool.Id);
+                if (operation == "install" && MsixPolicy.Installed(installations[index]))
+                {
+                    results.Add(new(tool.Id, operation, "スキップ", "すでに導入されています。"));
+                    continue;
+                }
+                var rule = Availability(index, operation, duringOperation: true);
+                if (rule.Enabled) targets.Add(tool);
+                else results.Add(new(tool.Id, operation, "未実行", rule.Reason));
             }
-            showBatchInstaller(selected.Select(index => tools[index].Id).ToArray(), catalog);
+
+            if (targets.Count > 0)
+            {
+                var catalog = new ReleaseCatalog(1, ConfirmedCatalog()!.Packages
+                    .Where(item => targets.Any(tool => tool.Id == item.Package.Id)).ToArray());
+                installingTools = true;
+                handedOff = true;
+                SetUpdateStatus($"バックグラウンドで{JobLabel(operation)}中　{targets.Count}件");
+                EndOperation();
+                var completed = operation == "install"
+                    ? await runInstalls(targets, catalog, lifetime.Token)
+                    : await runUpdates(targets, catalog, new Progress<InstallResult>(), lifetime.Token);
+                results.AddRange(completed);
+            }
+            if (UiClosed) return;
+            ShowToolJobResults(results, operation);
+            if (selected.Length == 1 && targets.Count == 0 && results[0].State == "未実行")
+                ShowOperationFailure(tools[selected[0]].Name + "：" + results[0].Detail, results[0].Id);
             await RefreshStates(true);
         }
-        catch (Exception ex) { ShowOperationFailure("インストールを開始できません：" + ex.Message); }
-        finally { EndOperation(); }
+        catch (Exception ex)
+        {
+            if (!UiClosed) SetUpdateStatus(JobLabel(operation) + "を完了できませんでした：" + ex.Message);
+        }
+        finally
+        {
+            installingTools = false;
+            if (!handedOff) EndOperation();
+            else if (!UiClosed) UpdateActions();
+            if (!UiClosed) UpdateDetails();
+        }
     }
-    internal bool CanOperate => !UiClosed && !busy && !refreshingCatalog && !BackgroundUpdateBusy &&
+
+    internal bool CanOperate => !UiClosed && !busy && !refreshingCatalog && !BackgroundToolJobBusy &&
         !OwnedForms.Any(form => form.Modal && form.Visible);
 
     bool TryBeginOperation()

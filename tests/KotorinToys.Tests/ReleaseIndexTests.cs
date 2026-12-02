@@ -11,6 +11,66 @@ internal static class ReleaseIndexTests
         { token.ThrowIfCancellationRequested(); return Task.FromResult(send(request)); }
     }
 
+    static async Task CheckCorrections(ToolDefinition tool, LocalPackage original, DateTimeOffset now, long length,
+        Action<bool, string> check)
+    {
+        LocalPackage Package(string version) => original with { Version = version, File = $"{tool.Name}-{version}-setup.exe" };
+        object Release(string version) => new
+        {
+            tag_name = "v" + version, draft = false, prerelease = true,
+            assets = new[] {
+                new { name = Package(version).File, state = "uploaded", size = length,
+                    browser_download_url = ReleaseDownloader.Asset(new(Package(version), length), tool).AbsoluteUri,
+                    digest = (string?)("sha256:" + original.Sha256) },
+                new { name = tool.Name + "-packages.json", state = "uploaded", size = 512L,
+                    browser_download_url = $"https://github.com/KotorinChunChun/SmartPaste/releases/download/v{version}/{tool.Name}-packages.json",
+                    digest = (string?)null }
+            }
+        };
+        bool removed = false, forced = false;
+        int reads = 0;
+        string Index(string repository) => JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1, generatedAt = now, repositories = new[] { new
+            {
+                name = repository, available = true,
+                releases = new[] { Release("1.2.3"), Release("1.2.3.2"), Release("1.2.3.10") },
+                withdrawn = removed ? new[] { new { tag_name = "v1.2.3.10", draft = false, prerelease = true } } : []
+            } }
+        }, ToolCatalog.Json);
+        using var client = new PublicReleaseClient(new Handler(request =>
+        {
+            if (ReleaseIndexFixture.IsIndex(request))
+            {
+                reads++;
+                forced |= request.Headers.CacheControl?.NoCache == true;
+                return new(HttpStatusCode.OK) { Content = new StringContent(Index("SmartPaste")) };
+            }
+            string version = request.RequestUri!.Segments[^2].Trim('v', '/');
+            return new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(
+                new PackageCatalog(1, "published", [Package(version)]), ToolCatalog.Json)) };
+        }), new PublicReleaseCache(utcNow: () => now));
+
+        var first = await client.Check(tool, null);
+        check(first.Confirmed && first.Package?.Package.Version == "1.2.3.10", "3成分版と訂正版を数値順で比較して4成分版を照合");
+        var authorized = first.Package!;
+        await client.RequirePublished(tool, authorized, CancellationToken.None);
+        removed = true;
+        bool rejected = false;
+        try { await client.RequirePublished(tool, authorized, CancellationToken.None); }
+        catch (IOException error) { rejected = error.Message.Contains("取り下げ"); }
+        check(rejected && forced && reads == 3, "保留していた更新でも実行直前にキャッシュを再照合し、取り下げ版を拒否");
+        var current = await client.Check(tool, null);
+        check(current.Confirmed && current.Package?.Package.Version == "1.2.3.2", "取り下げ記録と一時的に残ったGitHub資産が重複しても候補から除外");
+        using var host = new PublicReleaseClient(new Handler(_ => new(HttpStatusCode.OK)
+            { Content = new StringContent(Index("KotorinToys")) }), new PublicReleaseCache(utcNow: () => now));
+        check(await host.DetectHostChannel("1.2.3.10") == HostUpdateChannel.Preview, "取り下げ済みの本体版も元の開発版区分を取得");
+        check(ToolVersion.IsRelease("1.2.3.1") && !ToolVersion.IsRelease("1.2.3.0") &&
+            !ToolVersion.IsRelease("1.2.3.1.1") && Version.Parse("1.2.3.0").Revision == 0 &&
+            ToolVersion.Display(new Version("1.2.3.0")) == "1.2.3" &&
+            ToolVersion.Display(new Version("1.2.3.10")) == "1.2.3.10", "EXEの初回3成分と訂正版4成分を区別し、MSIXは4成分を維持");
+    }
+
     public static async Task Run(string root, string fixtures, Action<bool, string> check)
     {
         var now = DateTimeOffset.UtcNow;
@@ -77,5 +137,6 @@ internal static class ReleaseIndexTests
         }));
         var path = await downloader.Prepare(new(1, [second.Package!]), [selected[1] with { Version = "1.2.3" }], Path.Combine(fixtures, "release-index-spk"));
         check(PackageCatalogReader.Load(path, selected).Packages.Single() == packages[selected[1].Name], "SpkRouterを容量・ハッシュ照合して導入用台帳へ渡す");
+        await CheckCorrections(selected[0], packages[selected[0].Name], now, bytes.Length, check);
     }
 }

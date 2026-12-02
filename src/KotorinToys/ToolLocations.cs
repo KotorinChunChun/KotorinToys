@@ -25,7 +25,7 @@ internal sealed class ToolLocations(Func<int, string?>? runningPath = null, Func
             if (state.State != "確認できない" || state.Pid is not > 0) return ActionAvailability.Deny("別配置の実行中アプリを確認できません。");
             var path = LocalExecutable(state.RunningExecutable); var expected = LocalExecutable(state.ExpectedExecutable);
             if (string.Equals(path, expected, StringComparison.OrdinalIgnoreCase)) return ActionAvailability.Deny("別配置ではありません。");
-            if (!exists(path)) return ActionAvailability.Deny("実行中として確認したEXEが見つかりません。状態を更新してください。");
+            if (!exists(path)) return ActionAvailability.Deny("実行中として確認したEXEが見つかりません。少し待って状態欄をご確認ください。");
             return ActionAvailability.Allow("実行中のEXEを選択表示します：" + path);
         }
         catch (Exception error) when (LocationError(error)) { return ActionAvailability.Deny(error.Message); }
@@ -37,7 +37,7 @@ internal sealed class ToolLocations(Func<int, string?>? runningPath = null, Func
         if (!rule.Enabled) throw new IOException(rule.Reason);
         var path = LocalExecutable(state.RunningExecutable);
         if (!string.Equals(LocalExecutable(runningPath(state.Pid!.Value)), path, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("実行中アプリの配置が変わったか、同じセッションで確認できません。状態を更新してください。");
+            throw new IOException("実行中アプリの配置が変わったか、同じセッションで確認できません。少し待って状態欄をご確認ください。");
         Select(path);
     }
 
@@ -62,7 +62,7 @@ internal sealed class ToolLocations(Func<int, string?>? runningPath = null, Func
 
     void Select(string path)
     {
-        if (!exists(path)) throw new IOException("EXEが見つかりません。状態を更新してください。");
+        if (!exists(path)) throw new IOException("EXEが見つかりません。少し待って状態欄をご確認ください。");
         var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = false };
         info.ArgumentList.Add("/select," + path);
         open(info);

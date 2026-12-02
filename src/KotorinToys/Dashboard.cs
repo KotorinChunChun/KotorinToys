@@ -16,7 +16,8 @@ internal sealed partial class Dashboard : BrandedForm
     string? catalogError, stateError;
     readonly Button install = new() { Name = "installSelected", Text = "インストール", AutoSize = true, Enabled = false };
     readonly Button update = new() { Name = "updateSelected", Text = "アップデート", AutoSize = true, Enabled = false };
-    readonly Button updateAll = new() { Name = "updateAll", Text = "すべて更新", AutoSize = true, Enabled = false };
+    const string UpdateAllText = "すべてのツールをアップデート";
+    readonly Button updateAll = new() { Name = "updateAll", Text = UpdateAllText, AutoSize = true, Enabled = false };
     readonly Label updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 2, 12, 8) };
     readonly Dictionary<string, InstallResult> updateResults = new();
     readonly Button uninstall = new() { Name = "uninstallSelected", Text = "アンインストール", AutoSize = true, Enabled = false };
@@ -28,12 +29,13 @@ internal sealed partial class Dashboard : BrandedForm
     readonly Func<ToolDefinition, ReleasePackage?, CancellationToken, Task<PublicRelease>> releaseCheck;
     readonly Action<string?, ReleaseCatalog?> showInstaller;
     readonly Action<string, string, ReleaseCatalog?> showToolInstaller;
-    readonly Action<string[], ReleaseCatalog?> showBatchInstaller;
+    readonly Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, CancellationToken, Task<InstallResult[]>> runInstalls;
     readonly Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>> runUpdates;
     readonly Func<string, bool> confirmUpdates;
     readonly string? updateSettings;
     ToolUpdateReport? restoredUpdate;
-    bool BackgroundUpdateBusy => updateSettings != null && ToolUpdateJob.IsRunning(updateSettings);
+    bool BackgroundToolJobBusy => installingTools || updateSettings != null && ToolUpdateJob.IsRunning(updateSettings);
+    bool installingTools;
     readonly Func<ToolDefinition, InstallationState> detectInstallation;
     readonly Action<Uri> openRepository;
     readonly Func<string, bool> fileExists;
@@ -46,6 +48,8 @@ internal sealed partial class Dashboard : BrandedForm
     Task? startupRefresh;
     Task? releaseRefresh;
     Task? stateRefresh, allRefresh;
+    readonly TimeProvider refreshClock;
+    long? lastAutomaticRefresh;
     readonly CancellationTokenSource lifetime = new();
     ReleasePackage?[] bundledPackages;
     readonly ReleaseCatalog? bundledCatalog;
@@ -55,7 +59,7 @@ internal sealed partial class Dashboard : BrandedForm
     StartupOverview[] startupSnapshots;
     bool busy, checkingReleases, refreshingCatalog, resourcesDisposed;
     bool UiClosed => resourcesDisposed || IsDisposed || Disposing;
-    internal bool UpdatingTools => preparingToolUpdates || BackgroundUpdateBusy;
+    internal bool UpdatingTools => preparingToolUpdates || BackgroundToolJobBusy;
     bool preparingToolUpdates;
 
     public Dashboard(string root, HostSettingsStore? settings = null, StartupCoordinator? startup = null,
@@ -70,10 +74,11 @@ internal sealed partial class Dashboard : BrandedForm
         Func<ToolDefinition, CancellationToken, Task<ToolState>>? executionCheck = null,
         Action<string, string>? showDetails = null, DashboardViewStore? viewStore = null,
         Func<ToolDefinition,bool,Task<ToolState>>? controlExecution = null, ToolLocations? locations = null,
-        Action<string[], ReleaseCatalog?>? showBatchInstaller = null,
+        Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, CancellationToken, Task<InstallResult[]>>? runInstalls = null,
         Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>>? runUpdates = null,
-        Func<string, bool>? confirmUpdates = null)
+        Func<string, bool>? confirmUpdates = null, TimeProvider? refreshClock = null)
     {
+        this.refreshClock = refreshClock ?? TimeProvider.System;
         manager = toolManager ?? new(root); tools = manager.Load();
         this.viewStore = viewStore ?? (settings == null ? null : new DashboardViewStore(settings.DirectoryPath));
         this.locations = locations ?? new();
@@ -93,13 +98,13 @@ internal sealed partial class Dashboard : BrandedForm
         this.releaseCheck = releaseCheck ?? CheckRelease;
         this.showInstaller = showInstaller ?? ((id, catalog) => { using var form = new InstallationForm(manager, id, catalog, publications: PublicationSnapshot()); form.ShowDialog(this); });
         this.showToolInstaller = showToolInstaller ?? ((id, operation, catalog) =>
-        { using var form = new InstallationForm(manager, id, catalog, operation, publications: PublicationSnapshot(), startWithoutConfirmation: operation == "install"); form.ShowDialog(this); });
-        this.showBatchInstaller = showBatchInstaller ?? ((ids, catalog) =>
-        { using var form = new InstallationForm(manager, releases: catalog, operation: "install", publications: PublicationSnapshot(),
-            initialTargets: ids, startWithoutConfirmation: true); form.ShowDialog(this); });
-        updateSettings = runUpdates == null ? settings?.DirectoryPath ?? HostSettingsStore.DefaultDirectory : null;
+        { using var form = new InstallationForm(manager, id, catalog, operation, publications: PublicationSnapshot()); form.ShowDialog(this); });
+        var jobSettings = settings?.DirectoryPath ?? HostSettingsStore.DefaultDirectory;
+        updateSettings = runUpdates == null && runInstalls == null ? jobSettings : null;
         this.runUpdates = runUpdates ?? ((targets, catalog, _, token) =>
-            ToolUpdateJob.Start(manager.Root, updateSettings!, targets, catalog, token));
+            ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token));
+        this.runInstalls = runInstalls ?? ((targets, catalog, token) =>
+            ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token, operation: "install"));
         this.confirmUpdates = confirmUpdates ?? (message => MessageBox.Show(this, message, WindowTitle.Create("アップデートの確認"),
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         this.detectInstallation = detectInstallation ?? manager.Installation;

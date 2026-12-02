@@ -4,7 +4,7 @@ internal sealed partial class Dashboard
 {
     ActionAvailability UpdateAvailability(int[] selected, bool all)
     {
-        if (busy || refreshingCatalog || BackgroundUpdateBusy) return ActionAvailability.Deny("処理中です。完了するまでお待ちください。");
+        if (busy || refreshingCatalog || BackgroundToolJobBusy) return ActionAvailability.Deny("処理中です。完了するまでお待ちください。");
         if (checkingReleases) return ActionAvailability.Deny("公開版を確認しています。");
         if (all)
             return Enumerable.Range(0, tools.Length).Any(i => MsixPolicy.Installed(installations[i]) && ToolActionPolicy.InstallEntry(tools[i]).Enabled)
@@ -85,7 +85,7 @@ internal sealed partial class Dashboard
                 finally { running = false; }
             }
             if (UiClosed) return;
-            ShowUpdateResults(results, uncheckedRelease);
+            ShowToolJobResults(results, "update", uncheckedRelease);
             await RefreshStates(true);
         }
         catch (Exception ex) { if (!UiClosed) SetUpdateStatus("アップデートを完了できませんでした。" + ex.Message); }
@@ -98,29 +98,31 @@ internal sealed partial class Dashboard
         }
     }
 
-    void RestoreBackgroundUpdate()
+    void RestoreBackgroundJob()
     {
-        if (updateSettings == null) return;
+        if (updateSettings == null || installingTools) return;
         var report = ToolUpdateJob.Latest(updateSettings);
         if (report == null) return;
-        bool interrupted = !report.Finished && !BackgroundUpdateBusy;
+        bool interrupted = !report.Finished && !BackgroundToolJobBusy;
         if (!interrupted && (report.Id, report.Finished) == (restoredUpdate?.Id, restoredUpdate?.Finished)) return;
         if (interrupted)
         {
-            SetUpdateStatus("バックグラウンド更新が中断されました。導入状態を確認してください。");
+            SetUpdateStatus("バックグラウンドの" + JobLabel(report.Operation) + "が中断されました。導入状態を確認してください。");
             return;
         }
         restoredUpdate = report;
-        if (report.Finished) ShowUpdateResults(report.Results);
-        else SetUpdateStatus("バックグラウンドで更新中");
+        if (report.Finished) ShowToolJobResults(report.Results, report.Operation);
+        else SetUpdateStatus("バックグラウンドで" + JobLabel(report.Operation) + "中");
     }
 
-    void ShowUpdateResults(IReadOnlyList<InstallResult> results, bool uncheckedRelease = false)
+    static string JobLabel(string operation) => operation == "install" ? "インストール" : "アップデート";
+
+    void ShowToolJobResults(IReadOnlyList<InstallResult> results, string operation, bool uncheckedRelease = false)
     {
         foreach (var result in results) updateResults[result.Id] = result;
         var counts = string.Join(" / ", results.GroupBy(r => r.State).Select(group => $"{group.Key} {group.Count()}件"));
         var guidance = results.Any(r => r.State is not ("成功" or "スキップ")) || uncheckedRelease ? "　詳細欄を確認してください。" : "";
-        SetUpdateStatus("アップデート終了　" + counts + guidance);
+        SetUpdateStatus(JobLabel(operation) + "終了　" + counts + guidance);
     }
 
     void SetUpdateStatus(string text)
