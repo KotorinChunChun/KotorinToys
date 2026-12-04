@@ -117,7 +117,9 @@ foreach($name in $Products | Select-Object -Unique){
     $title = "$name v$($package.version)"
     if ($target.Prerelease -or $package.version -match '^0\.1\.') { $title += ' (beta)' }
     $channelArgs = if ($target.Prerelease) { @('--prerelease') } else { @() }
-    & $ghExe release create "v$($package.version)" @releaseAssets --repo "KotorinChunChun/$($identity.Repository)" --target $commit --title $title --notes $notes @channelArgs
+    $notesPath = Join-Path $directory "$name-release-notes.md"
+    $notes | Set-Content -LiteralPath $notesPath -Encoding utf8
+    & $ghExe release create "v$($package.version)" @releaseAssets --repo "KotorinChunChun/$($identity.Repository)" --target $commit --title $title --notes-file $notesPath @channelArgs
     if($LASTEXITCODE -ne 0){throw 'Release作成が失敗しました。既存assetの上書き・再公開は自動実行しません。'}
     $published+= [ordered]@{package=$package;length=(Get-Item -LiteralPath $file).Length}
 }
