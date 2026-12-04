@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T13:25:58.5291746+00:00",
+  "generatedAt": "2026-12-04T03:32:36.3880361+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2044,6 +2044,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.4",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-03T23:38:28Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.4-setup.exe",
+              "state": "uploaded",
+              "size": 12135901,
+              "digest": "sha256:dccca09e0b6ebec527977ac86cb6b9a94d0aabca327d5d8c42f2a8e737fdbeb2",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.4/RdpManager-0.1.4-setup.exe"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 403,
+              "digest": "sha256:7c688174b0bda62e7e79ebab8f8aff8f1d8ccb5be9f8a1bf0402b3b42d34e8fc",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.4/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:295e58b729ef366dc1e21dfdf022129eafbdca4e1f9faad4eb3772ec3937f0b4",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.4/SHA256SUMS"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.3",
           "draft": false,
           "prerelease": true,
@@ -2431,6 +2460,21 @@
       "name": "SmartPaste",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.7",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-03T14:39:22Z",
+          "assets": [
+            {
+              "name": "SmartPaste-0.1.7-setup.exe",
+              "state": "uploaded",
+              "size": 167067909,
+              "digest": "sha256:2fe8bd4ba5aabea716b051e5f78d46a35a9cbee7bee18d3260b7e92367044523",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.7/SmartPaste-0.1.7-setup.exe"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.6",
           "draft": false,
