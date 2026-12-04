@@ -25,7 +25,9 @@ internal sealed class InstallerAdapter(ToolManager manager, Func<string, IReadOn
         {
             if (tool.Msix != null) return await MsixInstaller.Create(manager, tool).Install(tool, catalogPath);
             diagnostics = Diagnostics(tool, "install", directory ?? manager.Installation(tool).Directory);
-            var package = Load(catalogPath, manager.KnownTools()).Packages.SingleOrDefault(p => p.Id == tool.Id) ?? throw new IOException("対象のローカル配布物がありません。");
+            // 本体の配布台帳は固定の製品識別で検証する。旧導入先に子アプリの定義が欠けていても更新できる。
+            var definitions = tool.Id == HostProduct.Definition.Id ? [HostProduct.Definition] : manager.KnownTools();
+            var package = Load(catalogPath, definitions).Packages.SingleOrDefault(p => p.Id == tool.Id) ?? throw new IOException("対象のローカル配布物がありません。");
             var expectedKind = TranscriptionDistribution.Supports(tool) ? TranscriptionDistribution.Kind :
                 PppaintDistribution.Supports(tool) ? PppaintDistribution.Kind : "inno";
             if (package.Kind != expectedKind)

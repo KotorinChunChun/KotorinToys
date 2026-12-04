@@ -145,7 +145,7 @@ internal static class Program
                 return (online?report.ReadyToPublish:report.Passed)?0:1;
             }
             var recordVersion = Environment.GetEnvironmentVariable("KOTORINTOYS_TEST_RECORD_VERSION") ?? "v" + HostProduct.CurrentVersion;
-            if (!System.Text.RegularExpressions.Regex.IsMatch(recordVersion, @"^v\d+\.\d+\.\d+$")) throw new IOException("テスト記録先の版が不正です。");
+            if (!recordVersion.StartsWith('v') || !ToolVersion.IsRelease(recordVersion[1..])) throw new IOException("テスト記録先の版が不正です。");
             fixtures = Path.Combine(root, "dev", "history", recordVersion, "logs", "host-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(fixtures);
             if (args.SequenceEqual(["--discovery-panel"])) return DashboardDiscoveryPanel.Run(root,fixtures);

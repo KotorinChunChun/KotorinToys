@@ -118,8 +118,9 @@ internal static class FourPartVersionTests
         check(ToolVersion.Display(self.FileMajorPart, self.FileMinorPart, self.FileBuildPart, self.FilePrivatePart) ==
             $"{self.FileMajorPart}.{self.FileMinorPart}.{self.FileBuildPart}" && self.FilePrivatePart == 0,
             "FileVersionの4つ目が0のEXEは従来どおり3つの数字で検出");
-        check(HostProduct.CurrentVersion == typeof(HostProduct).Assembly.GetName().Version!.ToString(3),
-            "本体の現在版は4つ目が0のとき従来どおり3つの数字");
+        var hostVersion = typeof(HostProduct).Assembly.GetName().Version!;
+        check(HostProduct.CurrentVersion == hostVersion.ToString(hostVersion.Revision > 0 ? 4 : 3),
+            "本体の現在版は訂正番号がある場合に4つ目の数字まで表示する");
         check(WindowTitle.Create() == "KotorinToys - ver " + HostProduct.CurrentVersion, "本体タイトルの版表示を現在版と一致させる");
     }
 }

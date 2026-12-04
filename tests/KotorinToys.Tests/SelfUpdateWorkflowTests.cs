@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using KotorinToys;
 
 internal static class SelfUpdateWorkflowTests
@@ -12,6 +13,7 @@ internal static class SelfUpdateWorkflowTests
         var bytes = "インストーラーではないfixture"u8.ToArray();
         var package = new LocalPackage("host", "KotorinToys", "0.1.1", "KotorinToys", "KotorinToys-0.1.1-setup.exe",
             Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), "unsigned-public-build");
+        await InstallWithMissingChild(root, fixtures, package, bytes, check);
         SelfUpdatePlan NewPlan(LocalPackage? target = null) => new(1, Guid.NewGuid().ToString("N"), root, settings, 12345, DateTime.UtcNow.Ticks,
             "0.1.0", new(target ?? package, bytes.Length), "download-" + new string('0', 32) + "/packages.json");
         async Task Scenario(string name, bool stop = true, string installState = "成功", bool restart = true,
@@ -112,5 +114,32 @@ internal static class SelfUpdateWorkflowTests
         check(service.LastResult() == receipt, "次回起動時の更新結果を保存先から読める");
         SelfUpdateFiles.Write(Path.Combine(settings, "updates", "latest.json"), receipt with { Root = fixtures });
         check(service.LastResult() == null, "別配置の更新結果を表示しない");
+    }
+
+    static async Task InstallWithMissingChild(string root, string fixtures, LocalPackage package, byte[] bytes, Action<bool, string> check)
+    {
+        var legacyRoot = Path.Combine(root, "legacy");
+        Directory.CreateDirectory(Path.Combine(legacyRoot, "catalog"));
+        File.WriteAllText(Path.Combine(legacyRoot, "catalog", "tools.json"), """
+            {"schemaVersion":2,"tools":[{"id":"script-sync","name":"ScriptSync","definition":"tools/ScriptSync/tool.json"}]}
+            """);
+        var manager = new ToolManager(legacyRoot);
+        bool missingChild = false;
+        try { manager.KnownTools(); }
+        catch (DirectoryNotFoundException ex) { missingChild = ex.Message.Contains("ScriptSync", StringComparison.Ordinal); }
+        check(missingChild, "旧版が失敗する子定義欠落を再現");
+        var catalog = Path.Combine(fixtures, "host-only-packages.json");
+        File.WriteAllText(catalog, JsonSerializer.Serialize(new PackageCatalog(1, "published", [package]), ToolCatalog.Json));
+        File.WriteAllBytes(Path.Combine(fixtures, package.File), bytes);
+        int launches = 0;
+        var installer = new InstallerAdapter(manager, (_, args) =>
+        {
+            if (!args.Contains("/DIR=" + legacyRoot)) throw new IOException("正式導入先が維持されていません。");
+            launches++;
+            return Task.FromResult(0);
+        }, _ => new("導入済み", package.Version, legacyRoot, Path.Combine(legacyRoot, "KotorinToys.exe")),
+            Path.Combine(fixtures, "legacy-host-installer-logs"));
+        var result = await installer.Install(HostProduct.Definition, catalog, legacyRoot);
+        check(result.State == "成功" && launches == 1, "旧導入のScriptSync定義が欠けていても本体のインストーラーを実行できる");
     }
 }
