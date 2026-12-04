@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T08:37:39.2421175+00:00",
+  "generatedAt": "2026-12-04T17:38:01.7593806+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2472,6 +2472,20 @@
               "size": 167067909,
               "digest": "sha256:2fe8bd4ba5aabea716b051e5f78d46a35a9cbee7bee18d3260b7e92367044523",
               "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.7/SmartPaste-0.1.7-setup.exe"
+            },
+            {
+              "name": "SmartPaste-packages.json",
+              "state": "uploaded",
+              "size": 388,
+              "digest": "sha256:c0d1cea83f98d832e68065d9465f1136e2c98248eb2720a42e9a6202c0605bb3",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.7/SmartPaste-packages.json"
+            },
+            {
+              "name": "SmartPaste-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 93,
+              "digest": "sha256:35d63d2187adc1a0365ed63af4058aa56683b512f0d1b81764e5935d246d3654",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.7/SmartPaste-SHA256SUMS.txt"
             }
           ]
         },
