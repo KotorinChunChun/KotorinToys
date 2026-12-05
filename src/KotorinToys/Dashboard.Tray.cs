@@ -4,22 +4,33 @@ internal sealed partial class Dashboard
 {
     internal void StartMonitoring() => timer.Start();
 
-    internal ContextMenuStrip CreateTrayMenu(Action showDashboard, Action exitHost)
+    internal ContextMenuStrip CreateTrayMenu(Action showDashboard, Action exitHost, Action? hideWindows = null)
     {
         var menu = new ContextMenuStrip { ShowItemToolTips = true };
         menu.Items.Add("管理画面を開く", null, (_, _) => showDashboard());
+        if (hideWindows != null) menu.Items.Add(new ToolStripMenuItem("画面を隠す", null, (_, _) => hideWindows()) { Name = "hideWindows" });
         var openApps = new ToolStripMenuItem("アプリを開く") { Name = "openApps" };
         openApps.DropDown.ShowItemToolTips = true;
         menu.Items.Add(openApps);
 
         var updateApps = new ToolStripMenuItem(UpdateAllText, null, async (_, _) =>
-            await UpdateTools(all: true, notifyWhenHidden: true)) { Name = "updateAll" };
+        {
+            TrayWindows?.AllowTrayDialog();
+            await UpdateTools(all: true, notifyWhenHidden: true);
+        }) { Name = "updateAll" };
         menu.Items.Add(updateApps);
         menu.Items.Add(new ToolStripSeparator());
-        var startup = showStartupSettings == null ? null : new ToolStripMenuItem("本体設定・自動起動", null,
-            async (_, _) => await OpenStartupSettings(showStartupSettings)) { Name = "startupSettings" };
+        var startup = showStartupSettings == null ? null : new ToolStripMenuItem("本体設定・自動起動", null, async (_, _) =>
+        {
+            TrayWindows?.AllowTrayDialog();
+            await OpenStartupSettings(showStartupSettings);
+        }) { Name = "startupSettings" };
         if (startup != null) menu.Items.Add(startup);
-        var hostUpdate = new ToolStripMenuItem("本体アップデート", null, (_, _) => OpenSelfUpdate()) { Name = "hostUpdate" };
+        var hostUpdate = new ToolStripMenuItem("本体アップデート", null, (_, _) =>
+        {
+            TrayWindows?.AllowTrayDialog();
+            OpenSelfUpdate();
+        }) { Name = "hostUpdate" };
         menu.Items.Add(hostUpdate);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("KotorinToysを終了", null, (_, _) => exitHost());

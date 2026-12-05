@@ -183,7 +183,7 @@ internal sealed partial class Dashboard
     }
 
     internal bool CanOperate => !UiClosed && !busy && !refreshingCatalog && !BackgroundToolJobBusy &&
-        !OwnedForms.Any(form => form.Modal && form.Visible);
+        TrayWindows?.HasModalWindow != true && !OwnedForms.Any(form => form.Modal && form.Visible);
 
     bool TryBeginOperation()
     {

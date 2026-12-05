@@ -105,8 +105,14 @@ internal sealed partial class InstallationForm : BrandedForm
         buttons.Controls.Add(saveLog);
         FormClosing += (_, e) =>
         {
+            if ((running || checkingAvailability) && e.CloseReason == CloseReason.UserClosing && HideToTray())
+            {
+                e.Cancel = true;
+                return;
+            }
             if (!running) return;
-            e.Cancel = true; cancellation?.Cancel();
+            e.Cancel = true;
+            cancellation?.Cancel();
             completion.Text = "キャンセル要求中：進行中の処理が終わるまでお待ちください。強制終了はしません。";
         };
         targets.ItemCheck += (_, e) => UpdateAdvancedButtons(e.Index, e.NewValue == CheckState.Checked);

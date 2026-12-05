@@ -62,7 +62,8 @@ internal sealed class HostUpdateForm : BrandedForm
         close.Click += (_, _) => Close();
         FormClosing += (_, args) =>
         {
-            if (args.CloseReason == CloseReason.UserClosing && (installing || transferred)) args.Cancel = true;
+            if (args.CloseReason == CloseReason.UserClosing && Busy)
+                args.Cancel = HideToTray() || installing || transferred;
         };
 
         if (initialRelease != null)

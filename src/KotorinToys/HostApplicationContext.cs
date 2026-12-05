@@ -9,6 +9,7 @@ internal sealed class HostApplicationContext : ApplicationContext
     readonly NotifyIcon tray;
     readonly Icon icon = AppIcon.Create();
     readonly Dashboard dashboard;
+    readonly TrayWindowGroup windows;
     internal Dashboard Dashboard => dashboard;
     readonly CancellationTokenSource lifetime = new();
     readonly HostGuiUpdateCheck updates;
@@ -38,12 +39,14 @@ internal sealed class HostApplicationContext : ApplicationContext
                 using var form = new HostUpdateForm(updateService);
                 form.ShowDialog(dashboard);
             });
+        windows = new(dashboard);
+        dashboard.TrayWindows = windows;
         dashboard.FormClosing += (_, args) =>
         {
-            if (!exiting && args.CloseReason == CloseReason.UserClosing) { args.Cancel = true; dashboard.Hide(); }
+            if (!exiting && args.CloseReason == CloseReason.UserClosing) { args.Cancel = true; windows.Hide(); }
         };
         dashboard.Resize += (_, _) => HideMinimized(dashboard);
-        var menu = dashboard.CreateTrayMenu(ShowDashboard, ExitThread);
+        var menu = dashboard.CreateTrayMenu(ShowDashboard, ExitThread, windows.Hide);
         tray = new NotifyIcon { Text = "KotorinToys", Icon = icon, ContextMenuStrip = menu, Visible = true };
         tray.MouseDoubleClick += (_, _) => ShowDashboard();
         management = new("dashboard", dispatcher, ShowDashboard, ExitThread);
@@ -79,7 +82,7 @@ internal sealed class HostApplicationContext : ApplicationContext
     }
     public void ShowDashboard()
     {
-        PresentWindow(dashboard);
+        windows.Show();
         dashboard.BeginInvoke(new Action(async () =>
         {
             await initialization;
@@ -98,7 +101,9 @@ internal sealed class HostApplicationContext : ApplicationContext
 
     internal static void HideMinimized(Form window)
     {
-        if (window.Visible && window.WindowState == FormWindowState.Minimized) window.Hide();
+        if (!window.Visible || window.WindowState != FormWindowState.Minimized) return;
+        if (window is BrandedForm { TrayWindows: { } group }) group.Hide();
+        else window.Hide();
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", ExactSpelling = true)]

@@ -22,10 +22,12 @@ internal static class InstallationFormWorkflowTests
         var item = catalog.Packages[1] with { PublishedAt = DateTimeOffset.Parse("2026-10-16T18:00:00Z") };
         catalog = new(1, [item]); var manager = new ToolManager(root);
         int executions = 0, confirmations = 0; bool approved = true;
+        CancellationToken operationToken = default;
         var gate = new TaskCompletionSource<InstallResult[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         InstallationExecution execute = (selected, operation, releases, local, progress, download, token) =>
         {
             executions++;
+            operationToken = token;
             check(selected.Length == 1 && selected[0].Id == item.Package.Id && local == null && releases == catalog && operation == "install", "メインの単体操作は選択した1製品とGitHub台帳だけを渡す");
             return gate.Task;
         };
@@ -39,9 +41,18 @@ internal static class InstallationFormWorkflowTests
         check(form.Text == WindowTitle.Create("アップデート") && form.Icon != null, "単体アップデートも共通タイトル・04アイコン");
         check(!form.Controls.Find("chooseLocalCatalog", true).Any() && !form.Controls.Find("useGithubReleases", true).Any() &&
             !form.Controls.Find("installFfmpeg", true).Any() && !form.Controls.Find("batchInstall", true).Any(), "単体画面に台帳・取得元切替・FFmpeg・一括操作を出さない");
+        using var owner = new TrayOwner();
+        var windows = new TrayWindowGroup(owner);
+        owner.TrayWindows = windows;
+        owner.Show();
+        form.Show(owner);
         var pending = form.RunSelected(); Pump(form.RunSelected());
         check(confirmations == 1 && executions == 1 && !form.Controls.Find("closeInstallation", true).Single().Enabled, "確認後は進捗へ直結し二重実行を拒否");
+        form.Close();
+        check(!owner.Visible && !form.IsDisposed && !operationToken.IsCancellationRequested && !pending.IsCompleted,
+            "導入中の閉じる操作は画面を隠し、処理をキャンセルしない");
         gate.SetResult([new(item.Package.Id, "install", "成功", "テスト完了")]); Pump(pending);
+        windows.Show();
         check(form.Controls.Find("installationSummary", true).Single().Text == "すべてのインストールが完了しました。" && form.Controls.Find("closeInstallation", true).Single().Enabled,
             "単体操作の完了を表示し閉じる操作を復旧");
         Pump(form.RunSelected()); check(executions == 1, "完了画面から同じ操作を再実行しない");
@@ -73,4 +84,6 @@ internal static class InstallationFormWorkflowTests
         advanced.Size = advanced.MinimumSize; advanced.PerformLayout();
         check(advanced.Controls.Find("installationResults", true).Single().Height >= 100, "詳細設定は最小サイズでも進捗結果を表示");
     }
+
+    sealed class TrayOwner : BrandedForm;
 }

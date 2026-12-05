@@ -29,7 +29,8 @@ internal static class DashboardTrayTests
             runUpdates: (apps, _, _, _) => pending.Task);
         dashboard.CreateControl();
         dashboard.RefreshAll().GetAwaiter().GetResult();
-        using var menu = dashboard.CreateTrayMenu(() => { }, () => { });
+        int hidden = 0;
+        using var menu = dashboard.CreateTrayMenu(() => { }, () => { }, () => hidden++);
         var openApps = (ToolStripMenuItem)menu.Items["openApps"]!;
         var grid = (DataGridView)dashboard.Controls.Find("toolTable", true).Single();
         var selected = grid.Rows.Cast<DataGridViewRow>().Single(row => Equals(row.Tag, unused.Id));
@@ -61,6 +62,9 @@ internal static class DashboardTrayTests
         opening.Invoke(menu, [new CancelEventArgs()]);
         check(confirmation == 2 && !openApps.Enabled && !update.Enabled && !menu.Items["hostUpdate"]!.Enabled,
             "トレイから更新処理中は再実行・アプリ起動・本体更新をグレーアウト");
+        var hide = menu.Items["hideWindows"]!;
+        hide.PerformClick();
+        check(hide.Enabled && hidden == 1 && !pending.Task.IsCompleted, "更新中もトレイから画面を隠せる");
         pending.SetResult([new(target.Id, "update", "成功", "検証用更新完了")]);
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (!dashboard.CanOperate && DateTime.UtcNow < deadline) { Application.DoEvents(); Thread.Sleep(1); }

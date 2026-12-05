@@ -5,8 +5,24 @@ internal abstract class BrandedForm : Form
 {
     readonly Icon appIcon = AppIcon.Create();
     bool iconDisposed;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal TrayWindowGroup? TrayWindows { get; set; }
 
     protected BrandedForm() => Icon = appIcon;
+
+    protected bool HideToTray()
+    {
+        if (!IsHandleCreated || TrayWindowGroup.FromWindow(Handle) is not { } group) return false;
+        group.Hide();
+        return true;
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        if (message.Msg == 0x0112 /* WM_SYSCOMMAND */ &&
+            (message.WParam.ToInt64() & 0xfff0) == 0xf020 /* SC_MINIMIZE */ && HideToTray()) return;
+        base.WndProc(ref message);
+    }
 
     protected override void Dispose(bool disposing)
     {

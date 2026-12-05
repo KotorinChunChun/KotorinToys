@@ -25,7 +25,13 @@ internal sealed partial class StartupSettingsForm
         grid.CurrentCellChanged += (_, _) => UpdateButtons();
         hostStartup.CheckedChanged += (_, _) => UpdateButtons(); showDashboard.CheckedChanged += (_, _) => UpdateButtons();
         ActionHints.Attach(actions,hints); ActionHints.Attach(this,hints);
-        FormClosing += (_, e) => { if(working || refreshing) { e.Cancel=true;message.Text="処理の完了までお待ちください。予約操作は強制中断しません。"; } };
+        FormClosing += (_, e) =>
+        {
+            if (!working && !refreshing) return;
+            e.Cancel = true;
+            if (e.CloseReason == CloseReason.UserClosing && HideToTray()) return;
+            message.Text = "処理の完了までお待ちください。予約操作は強制中断しません。";
+        };
         Disposed += (_, _) => hints.Dispose();
         UpdateButtons();
     }
