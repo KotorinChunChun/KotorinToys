@@ -34,7 +34,7 @@ try
     var manager=new ToolManager(root,fixedTools:[managed]);
     failureCode = 22;
     if(operation=="inspect-update") { var state=await manager.Status(managed); Console.WriteLine($"製品・導入先一致。{state.State} PID={state.Pid} {state.Detail}"); return 0; }
-    var stopped=operation=="update" ? await ToolManager.StopForUpdate(()=>manager.Status(managed),()=>manager.Stop(managed)) : await manager.Stop(managed);
+    var stopped=operation=="update" ? await ToolManager.StopForUpdate(()=>manager.Status(managed),expected=>manager.Stop(managed,expected:expected)) : await manager.Stop(managed);
     if(stopped.State!="停止中")throw new IOException($"{product} の終了を確認できません（{stopped.State}、PID={stopped.Pid}）。{stopped.Detail} 処理を終え、アプリの終了操作を行ってから再試行してください。");
     if(operation=="remove")
     {

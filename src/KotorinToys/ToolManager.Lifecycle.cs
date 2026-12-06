@@ -94,13 +94,16 @@ internal sealed partial class ToolManager
             throw new IOException(reply.Detail.Length == 0 ? "画面表示を完了できませんでした。" : reply.Detail);
     }
 
-    public async Task<ToolState> Stop(ToolDefinition tool, CancellationToken cancellation = default)
+    public async Task<ToolState> Stop(ToolDefinition tool, CancellationToken cancellation = default, ToolState? expected = null)
     {
         var gate = operations.GetOrAdd(tool.Id, _ => new SemaphoreSlim(1));
         await gate.WaitAsync(cancellation);
         try
         {
             var state = await Status(tool, cancellation);
+            if (expected != null && state.State != "停止中" && (expected.Pid == null || state.Pid != expected.Pid || DifferentProcess(expected, state)))
+                return state with { State = "確認できない", Detail = "終了対象のプロセスが変わりました。再試行してください。" };
+            if (expected != null && state.State == "停止処理中") return state;
             if (state.IsAdministrator || state.State is not ("実行中" or "停止処理中"))
                 return state;
             var reply = await Send(tool, "stop", state.Pid, cancellation);

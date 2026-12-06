@@ -82,5 +82,17 @@ internal static class ToolUpdateTests
         result = await coordinator.Run(tool with { Capabilities = ["status", "show", "stop", "start"] }, catalog, updateOnly: true);
         check(result.State == "要確認" && installs == previousInstalls + 1 && starts == previousStarts && result.Detail.Contains("画面を出さずに起動できません"),
             "画面表示が必須のアプリは更新後に起動せず、利用者へ案内する");
+
+        var observations = new Queue<ToolState>([new("起動処理中", 42), before, before, new("停止中")]);
+        events.Clear();
+        var delayed = new ToolUpdateCoordinator(_ => registered, _ => Task.FromResult(observations.Dequeue()),
+            _ => throw new Exception("正常終了は照合したプロセスだけに要求する"),
+            (_, _) => { events.Add("restart"); return Task.FromResult(restarted); },
+            (_, _, _) => { events.Add("install"); return Task.FromResult(outcome); },
+            stopExpected: (_, expected) => { events.Add("stop:" + expected.Pid); return Task.FromResult(new ToolState("停止処理中", 42)); },
+            wait: () => Task.CompletedTask);
+        result = await delayed.Run(tool with { Capabilities = ["status", "stop", "silent-start"] }, catalog, updateOnly: true);
+        check(result.State == "成功" && observations.Count == 0 && events.SequenceEqual(["stop:42", "install", "restart"]),
+            "バックグラウンド更新は準備を待ち、終了要求1回と停止確認の後だけ導入し、元のアプリを1回起動する");
     }
 }

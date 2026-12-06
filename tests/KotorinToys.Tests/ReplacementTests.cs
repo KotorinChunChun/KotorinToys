@@ -19,6 +19,7 @@ internal static class ReplacementTests
             var request = await reader.ReadLineAsync() ?? "";
             var stop = request != "status" && JsonDocument.Parse(request).RootElement.GetProperty("command").GetString() == "stop";
             var pid = mode == "spoof" ? Environment.ProcessId + 1 : Environment.ProcessId;
+            if (stop && mode == "close-before-reply") return 0;
             await writer.WriteLineAsync(JsonSerializer.Serialize(new { pid, ready = true, protocolVersion = 2,
                 result = stop ? mode == "refuse" ? "refused" : "accepted" : "completed", detail = stop && mode == "refuse" ? "テスト用の終了拒否" : "", launchOrigin = "standalone" }));
             if (stop && mode != "refuse") return 0;
@@ -45,7 +46,7 @@ internal static class ReplacementTests
 
         var exe = Path.Combine(AppContext.BaseDirectory, "KotorinToys.Tests.exe");
         check(File.Exists(exe), "隔離テスト用EXEがある");
-        foreach (var mode in new[] { "good", "refuse", "spoof" })
+        foreach (var mode in new[] { "good", "close-before-reply", "refuse", "spoof" })
         {
             var id = "replacement-test-" + Guid.NewGuid().ToString("N");
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
@@ -66,8 +67,8 @@ internal static class ReplacementTests
                 check(state.State == "実行中" && state.Pid == process.Id && state.RunningExecutable == exe && state.ProcessStartedAtUtc != null,
                     "別配置の実プロセスと管理窓口を照合：" + mode + " / " + state.State + " / " + state.Detail + " / " + state.RunningExecutable);
                 var stopped = await manager.StopForReplacement(isolated, state);
-                if (mode == "good")
-                    check(stopped.State == "停止中" && process.HasExited, "照合した実プロセスだけを正常終了する");
+                if (mode != "refuse")
+                    check(stopped.State == "停止中" && process.HasExited, "照合した実プロセスの終了を確認：" + mode + " / " + stopped.Detail);
                 else
                     check(stopped.State == "実行中" && stopped.Detail.Contains("終了拒否") && !process.HasExited, "終了拒否時にプロセスを残す");
             }

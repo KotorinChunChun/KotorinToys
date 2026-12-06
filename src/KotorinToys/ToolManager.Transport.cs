@@ -33,7 +33,8 @@ internal sealed partial class ToolManager
         };
         var request = command == "status" ? command : JsonSerializer.Serialize(new { command, expectedPid, requestId = Guid.NewGuid().ToString("N") });
         await writer.WriteLineAsync(request.AsMemory(), deadline.Token);
-        var reply = JsonSerializer.Deserialize<Reply>(await reader.ReadLineAsync(deadline.Token) ?? "", ToolCatalog.Json) ?? throw new IOException("応答がありません。");
+        var line = await reader.ReadLineAsync(deadline.Token) ?? throw new EndOfStreamException("管理窓口が応答する前に閉じました。");
+        var reply = JsonSerializer.Deserialize<Reply>(line, ToolCatalog.Json) ?? throw new IOException("応答がありません。");
         if (reply.Pid != serverPid) throw new IOException("管理窓口と応答のプロセスが一致しません。");
         return reply;
     }

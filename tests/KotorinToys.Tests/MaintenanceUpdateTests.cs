@@ -13,7 +13,7 @@ internal static class MaintenanceUpdateTests
             stops=waits=0;
             var queue=new Queue<ToolState>(states);
             return await ToolManager.StopForUpdate(()=>Task.FromResult(queue.Count>1?queue.Dequeue():queue.Peek()),
-                ()=>{stops++;return onStop();},()=>{waits++;return Task.CompletedTask;});
+                _=>{stops++;return onStop();},()=>{waits++;return Task.CompletedTask;});
         }
         var result=await Test([unavailable,running],()=>Task.FromResult(stopped));
         check(result==stopped && stops==1 && waits==1,"手動更新はIPC準備後に一度だけ正常終了を要求");
@@ -25,6 +25,13 @@ internal static class MaintenanceUpdateTests
         check(result.Detail.Contains("終了拒否") && stops==1 && waits==0,"明示的な終了拒否を再送せず表示");
         result=await Test([running,stopped],()=>Task.FromResult(new ToolState("停止処理中",317)));
         check(result==stopped && stops==1 && waits==1,"終了受理後は状態だけを再照合");
+        result=await Test([running,running,unavailable,stopped],()=>Task.FromResult(new ToolState("停止処理中",317)));
+        check(result==stopped && stops==1 && waits==3,"終了待ちの間に窓口が閉じても再送せず実際の終了まで待つ");
+        result=await Test([new("停止処理中",317),running,stopped],()=>throw new Exception());
+        check(result==stopped && stops==0,"既に終了処理中のアプリに終了を再送しない");
+        var started=DateTime.UtcNow;
+        result=await Test([unavailable with {ProcessStartedAtUtc=started},running with {ProcessStartedAtUtc=started.AddSeconds(1)}],()=>throw new Exception());
+        check(result.State=="確認できない" && stops==0,"準備中に同じPIDが再利用されても停止しない");
         result=await Test([running,stopped],()=>throw new IOException("応答前に終了"));
         check(result==stopped && stops==1,"応答前に終了しても停止を実測できたときだけ続行");
         result=await Test([running,running],()=>throw new IOException("応答なし"));

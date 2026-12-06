@@ -51,8 +51,14 @@ internal sealed partial class ToolManager
             if (process.IsAdministrator)
                 return new("確認できない", process.Pid, "管理者として実行中です。アプリ側で終了してから再実行してください。",
                     RunningExecutable: process.Executable, IsAdministrator: true);
-            var reply = await Send(tool, "status", process.Pid, cancellation);
-            if (reply.ProtocolVersion < 2 || !reply.Ready || tool.Capabilities?.Contains("stop") != true)
+            Reply reply;
+            try { reply = await Send(tool, "status", process.Pid, cancellation); }
+            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+            {
+                return new("確認できない", process.Pid, "プロセスは存在しますが管理窓口が応答しません。",
+                    RunningExecutable: process.Executable, ProcessStartedAtUtc: process.StartedAtUtc);
+            }
+            if (reply.ProtocolVersion < 2 || tool.Capabilities?.Contains("stop") != true)
                 return new("確認できない", process.Pid, "実行中のアプリが正常終了の管理連携に対応していません。アプリ側で終了してから再実行してください。",
                     RunningExecutable: process.Executable, ProcessStartedAtUtc: process.StartedAtUtc);
             using var checkedProcess = Process.GetProcessById(process.Pid);
@@ -64,7 +70,7 @@ internal sealed partial class ToolManager
             if (tool.Msix is { } msix && MsixPolicy.Installed(actual) &&
                 string.Equals(actual.Executable, process.Executable, StringComparison.OrdinalIgnoreCase) && !MsixInstallation.MatchesProcess(checkedProcess, msix))
                 return new("確認できない", Detail: "実行中のMSIX製品識別が一致しません。");
-            return new("実行中", process.Pid, "実行中のアプリを正常終了して入れ替えます。", reply.LaunchOrigin, reply.Version,
+            return new(reply.Ready ? "実行中" : "起動処理中", process.Pid, reply.Ready ? "実行中のアプリを正常終了して入れ替えます。" : "管理窓口の準備を待っています。", reply.LaunchOrigin, reply.Version,
                 reply.ProtocolVersion, process.Executable, actual.Executable, process.StartedAtUtc);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
@@ -91,7 +97,19 @@ internal sealed partial class ToolManager
             if (process.StartTime.ToUniversalTime() != current.ProcessStartedAtUtc ||
                 !string.Equals(process.MainModule?.FileName, current.RunningExecutable, StringComparison.OrdinalIgnoreCase))
                 return new("確認できない", Detail: "終了対象のアプリが変わりました。操作を中止します。");
-            var reply = await Send(tool, "stop", current.Pid, cancellation);
+            Reply reply;
+            try { reply = await Send(tool, "stop", current.Pid, cancellation); }
+            catch (Exception error) when (!cancellation.IsCancellationRequested && error is (IOException or JsonException or OperationCanceledException))
+            {
+                // 応答が届く前に終了する旧版もある。照合済みの実プロセスの終了を確認し、要求は再送しない。
+                using var grace = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                grace.CancelAfter(TimeSpan.FromSeconds(3));
+                try { await process.WaitForExitAsync(grace.Token); }
+                catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+                { return current with { State = "確認できない", Detail = "終了応答がなく、プロセスが残っています。更新は開始しません。" + error.Message }; }
+                var final = await StatusForReplacement(tool, cancellation);
+                return final.State == "停止中" ? final : final with { State = "確認できない", Detail = "終了後に停止状態を確認できません。" + final.Detail };
+            }
             if (reply.Result != "accepted") return current with { Detail = reply.Detail.Length == 0 ? "アプリが正常終了を拒否しました。" : reply.Detail };
             pendingStops[tool.Id] = current.Pid.Value;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);

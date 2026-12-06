@@ -10,7 +10,8 @@ internal sealed class ToolUpdateCoordinator(
     Func<string, MsixSigner>? msixSignature = null,
     Func<IReadOnlyCollection<ToolDefinition>>? definitions = null,
     Func<ToolDefinition, ToolState, Task<ToolState>>? stopExpected = null,
-    Action<ToolDefinition, string, string>? preserveSidecars = null)
+    Action<ToolDefinition, string, string>? preserveSidecars = null,
+    Func<Task>? wait = null)
 {
     public ToolUpdateCoordinator(ToolManager manager, InstallerAdapter adapter) : this(manager.Installation,
         tool => manager.StatusForReplacement(tool), tool => manager.Stop(tool),
@@ -45,7 +46,8 @@ internal sealed class ToolUpdateCoordinator(
                 throw new IOException("導入済み版より古い公開版へ戻す操作は行いません。");
             using var verified = tool.Msix != null ? await MsixPackageVerifier.Open(tool, package,
                 PathSafety.Resolve(Path.GetDirectoryName(Path.GetFullPath(catalog))!, package.File), msixSignature) : null;
-            before = await status(tool);
+            before = await ToolManager.ReadyForUpdate(() => status(tool), wait);
+            if (before.IsAdministrator) throw new IOException("管理者として実行中です。アプリ側で終了してから再試行してください。");
             if (repair && before.State != "停止中") throw new IOException("修復は正常に停止中と確認できる場合だけ行います。");
             if (before.State is not ("実行中" or "停止中")) throw new IOException("更新前の起動状態を確認できません：" + before.Detail);
             if (before.State == "実行中")
@@ -55,6 +57,7 @@ internal sealed class ToolUpdateCoordinator(
                 alternate = before.RunningExecutable != null &&
                     !string.Equals(before.RunningExecutable, actual.Executable, StringComparison.OrdinalIgnoreCase);
                 var state = stopExpected == null ? await stop(tool) : await stopExpected(tool, before);
+                if (state.State == "停止処理中") state = await ToolManager.WaitForUpdateExit(before, () => status(tool), wait);
                 if (state.State != "停止中") throw new IOException("正常停止が未確認のため更新しません：" + state.Detail);
                 stopped = true;
             }
