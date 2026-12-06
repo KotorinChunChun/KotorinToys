@@ -67,6 +67,13 @@ foreach($name in $Products | Select-Object -Unique){
         $notes = Get-Content -LiteralPath $CorrectionNotes -Raw
         if ([string]::IsNullOrWhiteSpace($notes)) { throw '訂正版の公開本文が空です。' }
     }
+    elseif ($name -eq 'KotorinToys') {
+        $versionNotes = Join-Path $projectRoot "dev/history/$tag/release-notes.md"
+        if (Test-Path -LiteralPath $versionNotes -PathType Leaf) {
+            $notes = Get-Content -LiteralPath $versionNotes -Raw
+            if ([string]::IsNullOrWhiteSpace($notes)) { throw '版別リリース本文が空です。' }
+        }
+    }
     $remote=git -c "safe.directory=$repoPath" -C $repoPath ls-remote origin "refs/heads/$branch"
     if($LASTEXITCODE -or ($remote -split '\s+')[0] -ne $commit){throw "公開前検査：採用コミットが公開ブランチ $branch と一致しません。"}
     $targets[$name] = @{ Commit = $commit; Branch = $branch; Prerelease = $prerelease; Notes = $notes }
