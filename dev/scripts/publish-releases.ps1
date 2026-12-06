@@ -123,7 +123,7 @@ foreach($name in $Products | Select-Object -Unique){
     }
     $title = "$name v$($package.version)"
     if ($target.Prerelease -or $package.version -match '^0\.1\.') { $title += ' (beta)' }
-    $channelArgs = if ($target.Prerelease) { @('--prerelease') } else { @() }
+    $channelArgs = @(if ($target.Prerelease) { '--prerelease' })
     $notesPath = Join-Path $directory "$name-release-notes.md"
     $notes | Set-Content -LiteralPath $notesPath -Encoding utf8
     & $ghExe release create "v$($package.version)" @releaseAssets --repo "KotorinChunChun/$($identity.Repository)" --target $commit --title $title --notes-file $notesPath @channelArgs

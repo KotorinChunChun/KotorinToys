@@ -10,6 +10,22 @@ foreach ($file in @('distribution-products.ps1','publish-packages.ps1','build-in
     [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file), [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors.Count) { throw "$file のPowerShell構文が不正です。" }
 }
+# 公開処理は実行せず、実際の引数式を通常版と開発版の両方で展開する。
+function Test-ReleaseChannelArguments {
+    $tree = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'publish-releases.ps1'), [ref]$null, [ref]$null)
+    $assignment = $tree.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -ceq '$channelArgs' }, $true)
+    if (!$assignment) { throw '公開チャンネルの引数が見つかりません。' }
+    function Capture-Arguments { @($args) }
+    foreach ($prerelease in $true, $false) {
+        $target = @{ Prerelease = $prerelease }
+        . ([scriptblock]::Create($assignment.Extent.Text))
+        $actual = @(Capture-Arguments @channelArgs)
+        if ($prerelease -and ($actual.Count -ne 1 -or $actual[0] -cne '--prerelease')) { throw '開発版の引数は1個で渡してください。' }
+        if (!$prerelease -and $actual.Count) { throw '通常版には開発版の引数を付けません。' }
+    }
+}
+Test-ReleaseChannelArguments
+
 # 非MSIXの版：X.Y.Z と同じ機能の修正版 X.Y.Z.N を受け付け、X.Y.Z.0 等の非正規な表記を拒否する（ToolVersion.csと同じ規則）。
 foreach ($valid in @('0.1.14','0.1.14.1','1.0.18','0.1.14.65535')) { if (-not (Test-ToolReleaseVersion $valid)) { throw "配布版の書式を拒否しました：$valid" } }
 foreach ($invalid in @('0.1.14.0','0.1.14.65536','0.1','0.1.14.1.2','v0.1.14',' 0.1.14','0.1.14-beta','')) { if (Test-ToolReleaseVersion $invalid) { throw "非正規な配布版を許可しました：$invalid" } }
