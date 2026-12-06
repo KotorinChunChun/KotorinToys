@@ -9,7 +9,8 @@ namespace KotorinToys;
 
 internal sealed partial class ToolManager
 {
-    public async Task<ToolState> Start(ToolDefinition tool, bool showWindow = true, string launchReason = "host_manual", CancellationToken cancellation = default)
+    public async Task<ToolState> Start(ToolDefinition tool, bool showWindow = true, string launchReason = "host_manual", CancellationToken cancellation = default,
+        Action<string>? progress = null)
     {
         var gate = operations.GetOrAdd(tool.Id, _ => new SemaphoreSlim(1));
         await gate.WaitAsync(cancellation);
@@ -20,6 +21,7 @@ internal sealed partial class ToolManager
             var state = await Status(tool, cancellation);
             if (state.State == "実行中")
             {
+                progress?.Invoke($"既存プロセスを確認　PID={state.Pid}");
                 if (showWindow && state.IsAdministrator)
                     return state with { State = "確認できない" };
                 if (showWindow)
@@ -46,9 +48,11 @@ internal sealed partial class ToolManager
             start.ArgumentList.Add(launchReason);
             // 隔離連携試験用の起動設定。通常運用では指定せず、カタログから任意引数を受け入れない。
             configureStart?.Invoke(tool, start);
+            progress?.Invoke("停止中のため起動要求");
             using var launched = tool.Msix is { } msix
                 ? MsixInstallation.Activate(msix, launchReason, tool.Capabilities?.Contains("silent-start") == true)
                 : Process.Start(start) ?? throw new IOException("起動できませんでした。");
+            progress?.Invoke($"起動要求済み・準備完了待ち　PID={launched.Id}");
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
             try

@@ -9,16 +9,32 @@ internal static class Program
             Environment.ExitCode = ToolUpdateJob.Run(workerSettings, jobId).GetAwaiter().GetResult();
             return;
         }
-        ApplicationConfiguration.Initialize();
-        var rootIndex = Array.IndexOf(args, "--root");
-        var root = rootIndex >= 0 && rootIndex + 1 < args.Length ? Path.GetFullPath(args[rootIndex + 1]) : FindRoot();
         var settingsIndex=Array.IndexOf(args,"--settings-dir");
         var settingsDirectory=settingsIndex>=0 && settingsIndex+1<args.Length?Path.GetFullPath(args[settingsIndex+1]):HostSettingsStore.DefaultDirectory;
-        if (args.Contains("--self-test")) { Environment.ExitCode = SelfTest.Run(root); return; }
-        using var mutex = new Mutex(true, @"Local\KotorinToys.Dashboard", out var first);
-        if (!first) { if (!args.Contains("--startup") && !args.Contains("--hidden")) Integration.ManagementEndpoint.ShowExisting("dashboard"); return; }
-        using var context = new HostApplicationContext(root, args.Contains("--startup"),settingsDirectory, args.Contains("--hidden"), args.Contains("--local-catalog"));
-        Application.Run(context);
+        bool startup = args.Contains("--startup"), hidden = args.Contains("--hidden"), selfTest = args.Contains("--self-test");
+        var trace = selfTest ? null : StartupTrace.Begin(settingsDirectory, startup, hidden);
+        try
+        {
+            ApplicationConfiguration.Initialize();
+            var rootIndex = Array.IndexOf(args, "--root");
+            var root = rootIndex >= 0 && rootIndex + 1 < args.Length ? Path.GetFullPath(args[rootIndex + 1]) : FindRoot();
+            if (selfTest) { Environment.ExitCode = SelfTest.Run(root); return; }
+            using var mutex = new Mutex(true, @"Local\KotorinToys.Dashboard", out var first);
+            if (!first)
+            {
+                trace?.Write("本体が既に起動中のため、このプロセスでは自動起動を実行しません。");
+                if (!startup && !hidden) Integration.ManagementEndpoint.ShowExisting("dashboard");
+                return;
+            }
+            trace?.Write($"本体を初期化　参照先={root}");
+            using var context = new HostApplicationContext(root, startup, settingsDirectory, hidden, args.Contains("--local-catalog"), trace: trace);
+            Application.Run(context);
+        }
+        catch (Exception ex)
+        {
+            trace?.Write($"本体エラー　{ex.GetType().Name}　{ex.Message}");
+            throw;
+        }
     }
     internal static string FindRoot()
     {

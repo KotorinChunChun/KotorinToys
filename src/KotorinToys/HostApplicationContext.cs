@@ -19,7 +19,7 @@ internal sealed class HostApplicationContext : ApplicationContext
         new(root, catalogSource: localCatalog ? null : new ToolCatalogSource(root, settingsDirectory));
 
     public HostApplicationContext(string root, bool startup,string? settingsDirectory=null, bool hidden=false, bool localCatalog=false,
-        Func<CancellationToken, Task>? ensureTargets = null)
+        Func<CancellationToken, Task>? ensureTargets = null, StartupTrace? trace = null)
     {
         var settings=new HostSettingsStore(settingsDirectory??HostSettingsStore.DefaultDirectory);
         var manager = CreateManager(root, settings.DirectoryPath, localCatalog);
@@ -66,12 +66,21 @@ internal sealed class HostApplicationContext : ApplicationContext
             await Task.Yield();
             try
             {
-                while (ToolUpdateJob.IsRunning(settings.DirectoryPath))
-                    await Task.Delay(500, lifetime.Token);
-                await (ensureTargets?.Invoke(lifetime.Token) ?? coordinator.StartViaTargets(lifetime.Token));
+                if (ToolUpdateJob.IsRunning(settings.DirectoryPath))
+                {
+                    trace?.Write("バックグラウンドのツール更新が終わるまで待機");
+                    do { await Task.Delay(500, lifetime.Token); } while (ToolUpdateJob.IsRunning(settings.DirectoryPath));
+                }
+                trace?.Write("自動起動の確認開始");
+                await (ensureTargets?.Invoke(lifetime.Token) ?? coordinator.StartViaTargets(lifetime.Token, trace));
+                trace?.Write("自動起動の確認終了");
             }
-            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-            catch (Exception ex) { Notify("自動起動を確認できません：" + ex.Message); }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { trace?.Write("本体終了により確認を中断"); }
+            catch (Exception ex)
+            {
+                trace?.Write($"自動起動の確認エラー　{ex.GetType().Name}　{ex.Message}");
+                Notify("自動起動を確認できません：" + ex.Message);
+            }
         }
     }
     void Notify(string message)

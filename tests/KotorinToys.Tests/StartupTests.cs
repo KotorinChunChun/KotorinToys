@@ -69,7 +69,13 @@ internal static class StartupTests
         var requested = new List<string>();
         var ensure = new StartupCoordinator(store,gateway,manager,Environment.ProcessPath!,allowDevelopment:true,
             startTarget:(tool,token)=>{requested.Add(tool.Id);return Task.FromResult(new ToolState("実行中",Pid:12345));});
-        ensure.StartViaTargets().GetAwaiter().GetResult();
+        var trace = StartupTrace.Begin(directory, startup:true, hidden:false);
+        ensure.StartViaTargets(trace:trace).GetAwaiter().GetResult();
+        var traceFolder = Path.Combine(directory, "logs", "startup");
+        var signInPath = Directory.GetFiles(traceFolder, "*-signin-*.log").Single();
+        var signInText = File.ReadAllText(signInPath);
+        check(signInText.Contains("Toys経由の設定 2件") && requested.All(id => signInText.Contains(id + "　準備完了　PID=12345")),
+            "サインイン時の対象とアプリごとの起動結果を記録");
         check(requested.Order().SequenceEqual(new[]{tools[0].Id,tools[1].Id}.Order()) && store.LastAttempt!.Items.All(i=>i.Pid==12345),
             "本体起動時の確認はToys経由の設定対象だけを既存の非重複起動処理へ渡す");
         var elevated = new StartupCoordinator(store,gateway,manager,Environment.ProcessPath!,allowDevelopment:true,
@@ -79,7 +85,14 @@ internal static class StartupTests
             "管理者実行中のアプリを自動起動の準備完了として記録しない");
         var shared=store.Load().OwnedTasks["host"];
         gateway.Tasks[shared.Name]=gateway.Tasks[shared.Name] with{Xml=shared.Xml.Replace("PT0S","PT72H")};
-        coordinator.StartViaTargets().GetAwaiter().GetResult();
+        var normalTrace = StartupTrace.Begin(directory, startup:false, hidden:false);
+        coordinator.StartViaTargets(trace:normalTrace).GetAwaiter().GetResult();
+        var normalText = File.ReadAllText(Directory.GetFiles(traceFolder, "*-normal-*.log").Single());
+        check(normalText.Contains(tools[0].Id + "　見送り") && normalText.Contains("要対応") && File.ReadAllText(signInPath) == signInText,
+            "手動起動の見送り理由を保存して以前のサインインの記録を保持");
+        var blocked = Path.Combine(directory, "診断先ファイル");
+        File.WriteAllText(blocked, "");
+        check(StartupTrace.Begin(blocked, true, false) == null, "ログを書けない場所でも本体起動を妨げない");
         var attempt=store.LastAttempt!;
         check(attempt.Items.Length==2 && attempt.Items.All(i=>i.Result=="見送り" && i.Detail.Contains("要対応") && i.Pid==null),"経由起動の予約不一致は無言で捨てず対象別の理由を記録");
         gateway.Tasks[shared.Name]=new(shared.Name,shared.Xml,shared.SecurityDescriptor);

@@ -230,30 +230,45 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
         return plans;
     }
     internal static string Quote(string value)=>"\""+value.Replace("\"","\\\"")+"\"";
-    public async Task StartViaTargets(CancellationToken cancellation=default)
+    public async Task StartViaTargets(CancellationToken cancellation=default, StartupTrace? trace=null)
     {
         var settings=store.Load();var results=new List<StartupAttemptItem>();
+        var targets = settings.StartupModes.Where(pair => pair.Value == "via_kotorintoys").Select(pair => pair.Key).ToHashSet();
+        trace?.Write($"Toys経由の設定 {targets.Count}件　{string.Join(", ", targets)}");
         bool incomplete=store.Journal!=null || store.RemovalPending;
-        foreach(var tool in manager.KnownTools())
+        var tools = manager.KnownTools();
+        foreach (var missing in targets.Except(tools.Select(tool => tool.Id)))
+            trace?.Write($"{missing}　見送り　ツール一覧に定義がありません。");
+        foreach(var tool in tools)
         {
             cancellation.ThrowIfCancellationRequested();
-            if(settings.StartupModes.GetValueOrDefault(tool.Id)!="via_kotorintoys")continue;
+            if(!targets.Contains(tool.Id))continue;
+            trace?.Write($"{tool.Id}　予約の照合開始");
             try
             {
-                if(incomplete){results.Add(new(tool.Id,"見送り","未完了の予約操作があります。復旧が必要です。"));continue;}
+                if(incomplete){Record(new(tool.Id,"見送り","未完了の予約操作があります。復旧が必要です。"));continue;}
                 var state=await State(tool);
-                if(state.ActualState!="登録済み"){results.Add(new(tool.Id,"見送り",state.ActualState+"："+state.Detail));continue;}
+                if(state.ActualState!="登録済み"){Record(new(tool.Id,"見送り",state.ActualState+"："+state.Detail));continue;}
                 // サインインの瞬間に方式切替が始まっていれば対象を再起動しない。
                 using var lease=store.AcquireLease();
                 var current=store.Load();
                 if(store.Journal!=null || store.RemovalPending || current.StartupModes.GetValueOrDefault(tool.Id)!="via_kotorintoys")
-                {results.Add(new(tool.Id,"見送り","開始直前に予約操作または希望方式が変更されました。"));continue;}
-                var started = startTarget != null ? await startTarget(tool, cancellation) : await manager.Start(tool,false,"via_kotorintoys",cancellation);
+                {Record(new(tool.Id,"見送り","開始直前に予約操作または希望方式が変更されました。"));continue;}
+                trace?.Write($"{tool.Id}　予約照合済み・起動状態の確認開始");
+                var started = startTarget != null ? await startTarget(tool, cancellation) :
+                    await manager.Start(tool, false, "via_kotorintoys", cancellation,
+                        trace == null ? null : message => trace.Write($"{tool.Id}　{message}"));
                 var result = started.IsAdministrator ? "見送り" : started.State == "実行中" ? "準備完了" : "未完了";
-                results.Add(new(tool.Id,result,started.Detail,started.Pid));
+                Record(new(tool.Id,result,started.Detail,started.Pid));
             }
-            catch(Exception ex) when(ex is not OperationCanceledException){results.Add(new(tool.Id,"失敗",ex.Message));}
+            catch(Exception ex) when(ex is not OperationCanceledException){Record(new(tool.Id,"失敗",ex.Message));}
         }
         store.RecordAttempt(results.ToArray());
+
+        void Record(StartupAttemptItem item)
+        {
+            results.Add(item);
+            trace?.Write($"{item.ToolId}　{item.Result}　PID={item.Pid}　{(item.Result == "準備完了" ? "" : item.Detail)}");
+        }
     }
 }
