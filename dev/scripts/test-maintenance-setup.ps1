@@ -13,7 +13,7 @@ $engine=Join-Path $env:ProgramFiles 'dotnet/dotnet.exe';$compiler=Join-Path $roo
 # v0.1.25の管理窓口を固定したfixtureを使う。アーカイブだけの環境でもGitタグは不要。
 Copy-Item -LiteralPath (Join-Path $root 'tests/fixtures/maintenance-legacy/ManagementEndpoint.cs.txt') -Destination (Join-Path $src 'Endpoint.cs')
 @"
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><UseWindowsForms>true</UseWindowsForms><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>$name</AssemblyName><Product>$name</Product></PropertyGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><UseWindowsForms>true</UseWindowsForms><TargetFramework>net10.0-windows</TargetFramework><AppHostDotNetSearch>Global</AppHostDotNetSearch><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>$name</AssemblyName><Product>$name</Product></PropertyGroup></Project>
 "@|Set-Content (Join-Path $src 'fixture.csproj')
 @"
 using KotorinToys.Integration;
