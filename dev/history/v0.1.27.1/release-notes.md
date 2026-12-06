@@ -1,20 +1,31 @@
-KotorinToysはWindowsのツールを一覧から導入・更新するアプリです。実行中のツールは正常終了を確認してから更新し、更新後に起動状態を戻します。
+管理画面で更新などに失敗したツールを選ぶと、理由・終了コードと、保存済みのセットアップログを「失敗ログをコピー」からまとめてコピーできます。上書きセットアップでは、実行中のアプリの正常終了を確認してから更新します。
 
 [アプリの概要と使い方](https://github.com/KotorinChunChun/KotorinToys/blob/v0.1.27.1/README.md)
 
 ## ダウンロード
 
-Windows 11 x64用です。`KotorinToys-0.1.27.1-setup.exe` をダウンロードしてください。.NETランタイムを同梱しています。インストーラーは未署名です。[Microsoft Edgeでのダウンロード手順](https://github.com/KotorinChunChun/KotorinToys/blob/main/docs/github-release-download-edge.md)
+Windows 11 x64 向けの開発版です。インストーラーは未署名で、.NET ランタイムを同梱しています。
 
-## インストールと更新
+- **KotorinToys-0.1.27.1-setup.exe** — 新規導入と上書き更新
+- **KotorinToys-SHA256SUMS.txt** — インストーラーの SHA-256 照合用
+- **KotorinToys-packages.json** — 自己更新で使う配布台帳
 
-開発版は「本体アップデート」から更新できます。旧版でScriptSyncの定義が見つからないときは、セットアップを既存の導入先に上書きしてください。設定・履歴・自動起動の予約は引き継ぎます。
+[Microsoft Edgeでのダウンロード手順](https://github.com/KotorinChunChun/KotorinToys/blob/main/docs/github-release-download-edge.md)
+
+## インストール・更新
+
+- 新規導入はセットアップを実行してください。
+- 開発版 v0.1.27 からは「本体アップデート」で更新できます。手動で更新する場合は、同じ導入先を指定します。設定・履歴・自動起動の予約を引き継ぎます。
+
+## 確認範囲
+
+- 詳細なセットアップログが保存されていない失敗でも、画面に表示される理由をコピーできます。
+- サインイン時の起動記録は本体が起動した時点から残ります。Windows が本体を起動する前の失敗は、タスク スケジューラの本体タスクを確認してください。
 
 ## 主な変更
 
-- 実行中のアプリが終了要求を受けた後、プロセスの終了を確認してから更新します。保存中や接続中で終了できないときは理由を表示し、強制終了しません。
-- インストールや更新が失敗した行を選び、「失敗ログをコピー」で理由や終了コードを確認できます。
-- サインイン時と手動起動時に、ツールごとの起動結果を記録します。[ログの確認手順](https://github.com/KotorinChunChun/KotorinToys/blob/v0.1.27.1/docs/startup-settings.md#サインイン時にアプリが起動しなかったとき)
-- 複数ツールの自動起動をまとめて設定できます。インストールや更新を待つ間も、本体をトレイに格納できます。
+- ツールのインストール・更新・修復・アンインストールで失敗した行から、診断に必要な情報をコピーできます。
+- 上書きセットアップで終了に同意できない場合は理由を表示し、アプリの終了後に再試行できます。
+- 引き続き、自動起動設定の一括変更、ツールごとの起動結果の確認、操作待ち画面のトレイからの復帰に対応します。
 
-[不具合の報告](https://github.com/KotorinChunChun/KotorinToys/issues)
+[使い方](https://github.com/KotorinChunChun/KotorinToys/blob/v0.1.27.1/docs/USERS_GUIDE.md) · [不具合を報告](https://github.com/KotorinChunChun/KotorinToys/issues)
