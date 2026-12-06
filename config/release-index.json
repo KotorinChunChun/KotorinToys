@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T00:04:24.2037458+00:00",
+  "generatedAt": "2026-12-06T04:00:18.6024601+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -893,6 +893,35 @@
       "name": "KotorinToys",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.27",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-06T04:00:00Z",
+          "assets": [
+            {
+              "name": "KotorinToys-0.1.27-setup.exe",
+              "state": "uploaded",
+              "size": 91799197,
+              "digest": "sha256:e183cfc0d5e58b873f637f8b052714604bd813551746450615eeb4c7d8626e5e",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.27/KotorinToys-0.1.27-setup.exe"
+            },
+            {
+              "name": "KotorinToys-packages.json",
+              "state": "uploaded",
+              "size": 389,
+              "digest": "sha256:1719821cf71370b42ee746df7d64c468d0738e510d2a8a1104d04a3300feb864",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.27/KotorinToys-packages.json"
+            },
+            {
+              "name": "KotorinToys-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:0d8f2d1979f917b314d80a4f97fa52b62b9c3dc218b710d480e1e3a90b890c23",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.27/KotorinToys-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.26.1",
           "draft": false,
