@@ -23,10 +23,11 @@ internal sealed class ToolUpdateCoordinator(
     public async Task<InstallResult> Run(ToolDefinition tool, string catalog, bool repair = false, bool updateOnly = false, bool newInstallationOnly = false)
     {
         ToolState? before = null; bool stopped = false, alternate = false;
+        InstallationState? previousInstallation = null;
         InstallResult result;
         try
         {
-            var actual = installation(tool);
+            var actual = previousInstallation = installation(tool);
             if (newInstallationOnly && MsixPolicy.Installed(actual))
                 return new(tool.Id, "install", "スキップ", "すでに導入済みのため、このアプリのインストールはスキップしました。");
             if (repair && !ToolVersion.TryParse(actual.Version, out _)) throw new IOException("修復前の登録版を確認できません。");
@@ -81,13 +82,22 @@ internal sealed class ToolUpdateCoordinator(
         // データ復元・展開後登録が要確認のMSIXは、自動起動でデータを変更させない。
         if (stopped && before != null && alternate && result.State != "成功")
             result = result with { Detail = result.Detail + " / 別配置の元アプリは停止したままです。元の設定・履歴を確認してから起動してください。" };
-        if (stopped && before != null && (!alternate || result.State == "成功") && !(tool.Msix != null && result.State == "要確認"))
+        if (stopped && before != null && (!alternate || result.State == "成功"))
         {
+            if (result.State is "再起動待ち" or "要確認")
+                return result with { Detail = result.Detail + " / 導入状態が確定するまで自動起動しません。" };
             if (updateOnly && tool.Capabilities?.Contains("silent-start") != true)
                 return result with { State = result.State == "成功" ? "要確認" : result.State,
                     Detail = result.Detail + " / このアプリは画面を出さずに起動できません。利用するときに「起動 / 設定を開く」を押してください。" };
             try
             {
+                if (result.State != "成功")
+                {
+                    var remaining = installation(tool);
+                    if (previousInstallation == null || !MsixPolicy.Installed(remaining) || remaining.Version != previousInstallation.Version ||
+                        remaining.Executable == null || !string.Equals(remaining.Executable, previousInstallation.Executable, StringComparison.OrdinalIgnoreCase))
+                        return result with { Detail = result.Detail + " / 元の版と実行ファイルを確認できないため再起動しません。" };
+                }
                 var restored = await restart(tool, before.LaunchOrigin);
                 if (restored.State != "実行中")
                     result = result with { State = result.State == "成功" ? "要確認" : result.State, Detail = result.Detail + " / 起動状態の復帰を確認できません：" + restored.Detail };

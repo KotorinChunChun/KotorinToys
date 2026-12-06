@@ -35,6 +35,33 @@ Name: "{userprograms}\{#ProductName}"; Filename: "{app}\{#ProductName}.exe"; Ico
 [Code]
 var
   MaintenancePrepared, RemovalCompleted: Boolean;
+#ifdef RestoreStoppedApp
+  RestoreOrigin: String;
+function RestoreRequested: Boolean;
+var I: Integer;
+begin
+  Result := RestoreOrigin <> '';
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/NORESTARTAPPLICATIONS') = 0 then Result := False;
+end;
+<event('CurStepChanged')>
+procedure ResumeUpdatedApp(Step: TSetupStep);
+var Code, I: Integer; Output: TExecOutput; Args, Detail: String;
+begin
+  if (Step <> ssDone) or (not RestoreRequested) then Exit;
+  Args := '--product "{#ProductName}" --root "' + ExpandConstant('{app}') +
+    '/" --operation resume-update --version "{#ProductVersion}" --origin ' + RestoreOrigin;
+  if ExecAndCaptureOutput(ExpandConstant('{tmp}\maintenance\KotorinToys.Maintenance.exe'), Args,
+     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code, Output) and (Code = 0) then
+    Log('更新後の起動を確認しました。')
+  else begin
+    Detail := 'インストールは完了しましたが、再起動を確認できません。';
+    for I := 0 to GetArrayLength(Output.StdErr) - 1 do Detail := Detail + ' ' + Trim(Output.StdErr[I]);
+    Log(Detail);
+    if not WizardSilent then MsgBox(Detail, mbInformation, MB_OK);
+  end;
+end;
+#endif
 function Maintain(Operation: String): Boolean;
 var Code: Integer; Helper, Args: String;
 begin
@@ -62,6 +89,15 @@ begin
       if Detail = '' then Detail := '更新の確認プログラムから理由が返りませんでした。';
       Result := Detail + #13#10 + '確認プログラムの終了コード：' + IntToStr(Code);
     end;
+#ifdef RestoreStoppedApp
+    if Result = '' then
+      for I := 0 to GetArrayLength(Output.StdOut) - 1 do begin
+        Detail := Trim(Output.StdOut[I]);
+        if (Detail = 'KOTORINTOYS_RESTORE=via_kotorintoys') or (Detail = 'KOTORINTOYS_RESTORE=direct_task') or
+           (Detail = 'KOTORINTOYS_RESTORE=standalone') or (Detail = 'KOTORINTOYS_RESTORE=host_manual') then
+          RestoreOrigin := Copy(Detail, Length('KOTORINTOYS_RESTORE=') + 1, Length(Detail));
+      end;
+#endif
   except
     Result := '更新の確認プログラムを準備できません。' + GetExceptionMessage;
   end;

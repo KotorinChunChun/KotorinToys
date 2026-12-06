@@ -36,7 +36,7 @@ foreach($product in $Products | Select-Object -Unique) {
     if(@(Get-ChildItem -LiteralPath $payload -File -Recurse).Count -ne $manifest.files.Count){throw '台帳にない追加ファイルがあります。'}
     $exeInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $payload "$product.exe"))
     if ($exeInfo.ProductName -ne $product -or (Get-ToolFileVersionText $exeInfo) -ne $definition.version) { throw '配布EXEの製品名・版が定義と一致しません。' }
-    $arguments=@('--quiet-progress',"--define=ProductName=$product","--define=ProductAppId=$($definition.appId)","--define=ProductVersion=$($definition.version)","--define=Payload=$payload","--define=OutputDirectory=$output",(Join-Path $projectRoot 'installers/product.iss'))
+    $arguments=@('--quiet-progress','--define=RestoreStoppedApp=1',"--define=ProductName=$product","--define=ProductAppId=$($definition.appId)","--define=ProductVersion=$($definition.version)","--define=Payload=$payload","--define=OutputDirectory=$output",(Join-Path $projectRoot 'installers/product.iss'))
     & $compiler @arguments 2>&1 | Tee-Object -FilePath (Join-Path $output "$product-compile.log") | Out-Host
     if($LASTEXITCODE -ne 0){throw "$product のインストーラーコンパイルに失敗しました。"}
     if ($product -eq 'KotorinToys') {

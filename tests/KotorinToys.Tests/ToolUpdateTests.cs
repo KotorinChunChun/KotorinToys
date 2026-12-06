@@ -94,5 +94,15 @@ internal static class ToolUpdateTests
         result = await delayed.Run(tool with { Capabilities = ["status", "stop", "silent-start"] }, catalog, updateOnly: true);
         check(result.State == "成功" && observations.Count == 0 && events.SequenceEqual(["stop:42", "install", "restart"]),
             "バックグラウンド更新は準備を待ち、終了要求1回と停止確認の後だけ導入し、元のアプリを1回起動する");
+        foreach (var uncertain in new[] { "失敗", "要確認", "再起動待ち" })
+        {
+            var installed = registered;
+            var unsafeStart = new ToolUpdateCoordinator(_ => installed, _ => Task.FromResult(before), _ => Task.FromResult(new ToolState("停止中")),
+                (_, _) => throw new Exception("不確かな更新後に起動してはいけません"),
+                (_, _, _) => { installed = registered with { Version = published }; return Task.FromResult(outcome with { State = uncertain }); });
+            result = await unsafeStart.Run(tool, catalog);
+            check(result.State == uncertain && !result.Detail.Contains("再起動失敗") && result.Detail.Contains("しません"),
+                "導入状態が不明なら復帰を試みない：" + uncertain);
+        }
     }
 }
