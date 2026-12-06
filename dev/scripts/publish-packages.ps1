@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'distribution-products.ps1')
 Assert-CommonDistributionProducts $Products
+. (Join-Path $PSScriptRoot 'host-catalog-files.ps1')
 . (Join-Path $PSScriptRoot 'runtime-pack-validation.ps1')
 function Get-SnapshotRevision([string]$Folder = '') {
     $manifest = Join-Path $projectRoot 'release-source.json'
@@ -110,6 +111,7 @@ foreach ($product in $Products | Select-Object -Unique) {
         'KotorinToys' {
             Publish-Application 'src/KotorinToys/KotorinToys.csproj' $output $product
             Copy-Required (Join-Path $projectRoot 'catalog') $output
+            Assert-HostCatalogFiles -Payload $output -CopyFrom $projectRoot
             # configはcsprojからも発行される。配布時の自己完結した初期一覧として必須にする。
             Assert-Files $output @('config/tools.json')
             Copy-Required (Join-Path $projectRoot 'README.md') $output

@@ -8,6 +8,7 @@ $ErrorActionPreference='Stop'
 $projectRoot=Split-Path (Split-Path $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'distribution-products.ps1')
 Assert-CommonDistributionProducts $Products
+. (Join-Path $PSScriptRoot 'host-catalog-files.ps1')
 if (-not $RecordVersion) { $RecordVersion = 'v' + (Get-Content (Join-Path $projectRoot 'catalog/host.json') -Raw | ConvertFrom-Json).version }
 $packageRoot=[IO.Path]::GetFullPath($PackageDirectory)
 $allowedRoot=[IO.Path]::GetFullPath((Join-Path $projectRoot 'artifacts/packages')) + [IO.Path]::DirectorySeparatorChar
@@ -20,6 +21,7 @@ New-Item -ItemType Directory -Path $output | Out-Null
 $packages=@()
 foreach($product in $Products | Select-Object -Unique) {
     $payload=Join-Path $packageRoot $product
+    if ($product -eq 'KotorinToys') { Assert-HostCatalogFiles -Payload $payload }
     & (Join-Path $PSScriptRoot 'test-public-payload-security.ps1') -Payload $payload -ReportDirectory (Join-Path $output "$product-security")
     $definition=Get-Content -LiteralPath (Join-Path $payload 'tool.json') -Raw | ConvertFrom-Json
     $manifest=Get-Content -LiteralPath (Join-Path $packageRoot "$product.files.json") -Raw | ConvertFrom-Json

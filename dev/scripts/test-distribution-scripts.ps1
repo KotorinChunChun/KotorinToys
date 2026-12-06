@@ -153,3 +153,28 @@ function Test-WithdrawalIndex {
 }
 Test-WithdrawalIndex
 Write-Output '訂正版の番号、取り下げ索引、公開区分の保持：成功'
+. (Join-Path $PSScriptRoot 'host-catalog-files.ps1')
+function Test-HostCatalogPackaging {
+    $tmp=Join-Path ([IO.Path]::GetTempPath()) ("host-catalog-"+[Guid]::NewGuid().ToString('N'))
+    try {
+        $payload=Join-Path $tmp 'package'; $src=Join-Path $tmp 'source'
+        [void][IO.Directory]::CreateDirectory((Join-Path $payload 'catalog'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $src 'tools/ScriptSync'))
+        $cat=Join-Path $payload 'catalog/tools.json';$def=Join-Path $src 'tools/ScriptSync/tool.json'
+        '{"schemaVersion":2,"tools":[{"id":"script-sync","name":"ScriptSync","definition":"tools/ScriptSync/tool.json"}]}'|Set-Content $cat
+        '{"schemaVersion":1,"id":"script-sync","name":"ScriptSync"}'|Set-Content $def
+        function RejectCatalog([scriptblock]$operation) { $caught=$false;try { & $operation } catch { $caught=$true };if(!$caught){throw '壊れた子定義を配布候補が受理しました。'} }
+        RejectCatalog {Assert-HostCatalogFiles $payload}
+        Assert-HostCatalogFiles $payload $src
+        Assert-HostCatalogFiles $payload
+        '{"schemaVersion":1,"id":"wrong","name":"ScriptSync"}'|Set-Content $def
+        RejectCatalog {Assert-HostCatalogFiles $payload $src}
+        '{"schemaVersion":2,"tools":[{"id":"x","name":"x","definition":"../outside"}]}'|Set-Content $cat
+        RejectCatalog {Assert-HostCatalogFiles $payload $src}
+    } finally {
+        $safe=[IO.Path]::GetFullPath($tmp)
+        if ([IO.Path]::GetDirectoryName($safe) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and [IO.Path]::GetFileName($safe) -cmatch '^host-catalog-[0-9a-f]{32}$' -and (Test-Path -LiteralPath $safe)) { Remove-Item -LiteralPath $safe -Recurse -Force }
+    }
+}
+Test-HostCatalogPackaging
+Write-Output '同梱カタログの全件コピー、定義欠落・ID不一致・範囲外参照の拒否：成功'
