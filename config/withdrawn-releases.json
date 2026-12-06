@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "releases": [
-    { "repository": "KotorinToys", "tag": "v0.1.26", "prerelease": true },
-    { "repository": "RdpManager", "tag": "v0.1.5.1", "prerelease": true }
+    { "repository": "KotorinToys", "tag": "v0.1.26", "prerelease": true }
   ]
 }

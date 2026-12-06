@@ -740,10 +740,10 @@
     {
       "id": "rdp-manager",
       "name": "RdpManager",
-      "version": "0.1.4",
+      "version": "0.1.5.1",
       "summary": "複数のリモートデスクトップ接続を一覧・サムネイル・タブで管理する",
       "category": "リモート操作",
-      "executable": "artifacts/release/v0.1.4/RdpManager.exe",
+      "executable": "artifacts/release/v0.1.5.1/RdpManager.exe",
       "installedExecutable": "RdpManager.exe",
       "appId": "KotorinToys.RdpManager",
       "manual": "docs/user-guide.md",
