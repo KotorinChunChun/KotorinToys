@@ -15,6 +15,7 @@ OutputDir={#OutputDirectory}
 OutputBaseFilename={#ProductName}-{#ProductVersion}-setup
 Compression=lzma2/fast
 SolidCompression=yes
+SetupLogging=yes
 CloseApplications=no
 RestartApplications=no
 AllowNoIcons=yes
@@ -42,20 +43,41 @@ begin
   Result := FileExists(Helper) and Exec(Helper, Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
   if Result then Result := Code = 0;
 end;
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-var Code: Integer; Helper, Args: String;
+function CheckInstalledProduct: String;
+var Code, I: Integer; Helper, Args, Detail: String; Output: TExecOutput;
 begin
   Result := '';
-  if FileExists(ExpandConstant('{app}\{#ProductName}.exe')) then
-  begin
+  if not FileExists(ExpandConstant('{app}\{#ProductName}.exe')) then Exit;
+  try
     ExtractTemporaryFiles('{tmp}\maintenance\*');
     Helper := ExpandConstant('{tmp}\maintenance\KotorinToys.Maintenance.exe');
     Args := '--product "{#ProductName}" --root "' + ExpandConstant('{app}') + '/" --operation update';
-    if not Exec(Helper, Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then
-      Code := -1;
-    if Code <> 0 then
-      Result := '正常終了または製品識別を確認できないため更新を中止しました。処理を完了し、状態を確認してください。';
+    if not ExecAndCaptureOutput(Helper, Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code, Output) then
+      Result := '更新の確認プログラムを開始できません。Windowsエラー ' + IntToStr(Code) + '：' + SysErrorMessage(Code)
+    else if Code <> 0 then
+    begin
+      Detail := '';
+      for I := 0 to GetArrayLength(Output.StdErr) - 1 do
+        if Trim(Output.StdErr[I]) <> '' then begin Detail := Copy(Trim(Output.StdErr[I]), 1, 700); Log(Detail); end;
+      if Detail = '' then Detail := '更新の確認プログラムから理由が返りませんでした。';
+      Result := Detail + #13#10 + '確認プログラムの終了コード：' + IntToStr(Code);
+    end;
+  except
+    Result := '更新の確認プログラムを準備できません。' + GetExceptionMessage;
   end;
+  if Result <> '' then begin
+    Log(Result);
+    Result := Result + #13#10 + 'セットアップログ：' + ExpandConstant('{log}');
+  end;
+end;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  repeat
+    Result := CheckInstalledProduct;
+    if (Result = '') or WizardSilent then Exit;
+    if MsgBox(Result + #13#10#13#10 + '原因を解消したら「再試行」を選んでください。',
+      mbError, MB_RETRYCANCEL or MB_DEFBUTTON2) <> IDRETRY then Exit;
+  until False;
 end;
 function InitializeUninstall: Boolean;
 begin

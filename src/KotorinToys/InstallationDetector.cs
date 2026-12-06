@@ -107,6 +107,11 @@ internal sealed class InstallationDetector(Func<string, InstallationRegistration
         var actual = Detect(tool);
         if (actual.State == "未導入")
             actual = new InstallationDetector(_ => new(root)).Detect(tool);
-        return actual.State == "導入済み" && string.Equals(actual.Directory, Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)), StringComparison.OrdinalIgnoreCase) ? actual : new("確認できない", null, null, null, Detail: "更新対象の製品識別・配置を照合できません。");
+        var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        if (actual.Directory != null && !string.Equals(actual.Directory, target, StringComparison.OrdinalIgnoreCase))
+            return new("確認できない", null, actual.Directory, null, Detail: $"登録先「{actual.Directory}」とセットアップ先「{target}」が異なります。登録先を選んでください。");
+        if (actual.State == "導入済み" && actual.Directory != null) return actual;
+        return new("確認できない", null, actual.Directory, null, Detail: string.IsNullOrWhiteSpace(actual.Detail)
+            ? $"更新対象「{target}」の製品識別を確認できません（{actual.State}）。" : actual.Detail);
     }
 }
