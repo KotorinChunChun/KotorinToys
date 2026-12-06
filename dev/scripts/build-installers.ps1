@@ -39,6 +39,10 @@ foreach($product in $Products | Select-Object -Unique) {
     $arguments=@('--quiet-progress',"--define=ProductName=$product","--define=ProductAppId=$($definition.appId)","--define=ProductVersion=$($definition.version)","--define=Payload=$payload","--define=OutputDirectory=$output",(Join-Path $projectRoot 'installers/product.iss'))
     & $compiler @arguments 2>&1 | Tee-Object -FilePath (Join-Path $output "$product-compile.log") | Out-Host
     if($LASTEXITCODE -ne 0){throw "$product のインストーラーコンパイルに失敗しました。"}
+    if ($product -eq 'KotorinToys') {
+        # 一覧検査だけでは検出できない、実際のInno準備処理と旧アプリの終了応答も検証する。
+        & (Join-Path $PSScriptRoot 'test-maintenance-setup.ps1') -PackageDirectory $payload -RunDirectory (Join-Path $output 'host-upgrade-fixture')
+    }
     $filename="$product-$($definition.version)-setup.exe"
     $packages += [ordered]@{id=$definition.id;name=$product;version=$definition.version;appId=$definition.appId;file=$filename;sha256=(Get-FileHash -LiteralPath (Join-Path $output $filename) -Algorithm SHA256).Hash.ToLowerInvariant();signature='unsigned-local-build'}
 }
