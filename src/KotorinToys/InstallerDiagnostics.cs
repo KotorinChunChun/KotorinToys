@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -11,6 +12,7 @@ internal sealed class InstallerDiagnostics
     readonly string? target;
     readonly DateTimeOffset started = DateTimeOffset.UtcNow;
     readonly string maintenanceRoot;
+    internal static string DefaultLogRoot => Path.Combine(HostSettingsStore.DefaultDirectory, "logs", "installers");
     public string DirectoryPath { get; }
     public string NativeLog => Path.Combine(DirectoryPath, "installer.log");
     public InstallerDiagnostics(string logRoot, string id, string operation, string? target, string? maintenanceRoot = null)
@@ -18,7 +20,7 @@ internal sealed class InstallerDiagnostics
         this.id = id; this.operation = operation;
         this.target = target == null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
         this.maintenanceRoot = maintenanceRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SSCaptureMaintenance");
-        DirectoryPath = Path.Combine(logRoot, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N"));
+        DirectoryPath = Path.Combine(logRoot, started.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DirectoryPath);
         File.WriteAllText(Path.Combine(DirectoryPath, "operation.txt"), $"製品：{id}\n操作：{operation}\n開始UTC：{started:O}\n導入先：{this.target}\n");
     }
@@ -79,6 +81,40 @@ internal sealed class InstallerDiagnostics
             File.AppendAllText(Path.Combine(DirectoryPath, "operation.txt"), $"終了UTC：{DateTimeOffset.UtcNow:O}\n結果：{result.State}\n終了コード：{code}\n詳細：{detail}\n");
         }
         catch (Exception ex) { detail += " 結果ログを保存できません：" + ex.Message; }
-        return result with { Detail = detail + " ログ：" + DirectoryPath };
+        return result with { Detail = detail + " ログ：" + DirectoryPath, DiagnosticId = Path.GetFileName(DirectoryPath) };
+    }
+
+    internal static string? ReadInstallerLog(InstallResult result, string logRoot)
+    {
+        const int idLength = 48; // yyyyMMdd-HHmmss + '-' + 32桁のGUID
+        var id = result.DiagnosticId;
+        if (id == null)
+        {
+            // 旧版のバックグラウンド結果には診断ディレクトリのIDがなく、詳細にログ先を記録していた。
+            if (result.Detail is not { } detail) return null;
+            var prefix = " ログ：" + Path.TrimEndingDirectorySeparator(Path.GetFullPath(logRoot)) + Path.DirectorySeparatorChar;
+            int marker = detail.LastIndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+            if (marker < 0) return null;
+            int start = marker + prefix.Length;
+            int end = start + idLength;
+            if (end > detail.Length || (end < detail.Length && !char.IsWhiteSpace(detail[end]))) return null;
+            id = detail[start..end];
+        }
+        if (id.Length != idLength || id[15] != '-' ||
+            !DateTime.TryParseExact(id.AsSpan(0, 15), "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ||
+            !Guid.TryParseExact(id.AsSpan(16), "N", out _)) return null;
+
+        try
+        {
+            var path = PathSafety.Resolve(logRoot, Path.Combine(id, "installer.log"));
+            if (!File.Exists(path) ||
+                (File.GetAttributes(Path.GetDirectoryName(path)!) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
+            return Tail(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 }

@@ -2,6 +2,36 @@ namespace KotorinToys;
 
 internal sealed partial class Dashboard
 {
+    InstallResult? FailureAt(int index) => index >= 0 &&
+        updateResults.TryGetValue(tools[index].Id, out var result) &&
+        result.State is ("失敗" or "未実行" or "要確認") ? result : null;
+
+    void UpdateFailureLogAction()
+    {
+        bool available = FailureAt(SelectedIndex) != null;
+        copyFailureLog.Visible = copyFailureLog.Enabled = available;
+    }
+
+    void CopySelectedFailureLog()
+    {
+        if (UiClosed) return;
+        int index = SelectedIndex;
+        if (FailureAt(index) is not { } result) return;
+        var tool = tools[index];
+        string text = $"{WindowTitle.Create()}\r\n{tool.Name}　{JobLabel(result.Operation)} {result.State}\r\n{result.Detail}";
+        var log = InstallerDiagnostics.ReadInstallerLog(result, InstallerDiagnostics.DefaultLogRoot);
+        if (!string.IsNullOrWhiteSpace(log))
+            text += "\r\n\r\nインストーラーログ（末尾64 KiBまで）\r\n" + log;
+        try { copyToClipboard(text); }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            notify("クリップボードを使用できません。少し待ってからもう一度コピーしてください。");
+            return;
+        }
+        if (copyFailureLog.Visible)
+            tooltips.Show("失敗ログをコピーしました。", copyFailureLog, 1600);
+    }
+
     internal void OpenSelectedDetailAction()
     {
         if (busy || refreshingCatalog || IsDisposed) return;

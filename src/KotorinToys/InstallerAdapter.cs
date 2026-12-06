@@ -10,7 +10,7 @@ internal sealed class InstallerAdapter(ToolManager manager, Func<string, IReadOn
 {
     readonly SemaphoreSlim gate = new(1);
     InstallerDiagnostics Diagnostics(ToolDefinition tool, string operation, string? target) => new(
-        diagnosticDirectory ?? (execute == null ? Path.Combine(HostSettingsStore.DefaultDirectory, "logs", "installers") :
+        diagnosticDirectory ?? (execute == null ? InstallerDiagnostics.DefaultLogRoot :
             Path.Combine(manager.Root, "dev", "history", "v" + HostProduct.CurrentVersion, "logs", "installer-fixtures")), tool.Id, operation, target);
     // 既存の呼び出し元を保持しつつ、配布定義の検証を純粋な読取責務へ委譲する。
     public static PackageCatalog Load(string path, IReadOnlyCollection<ToolDefinition>? definitions = null) => PackageCatalogReader.Load(path, definitions);

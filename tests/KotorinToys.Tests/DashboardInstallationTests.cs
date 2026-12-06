@@ -14,6 +14,8 @@ internal static class DashboardInstallationTests
         var tools = ToolCatalog.Load(root); var catalog = ReleaseDownloader.Load(root);
         var actual = tools.ToDictionary(t => t.Id, _ => new InstallationState("未導入", null, null, null));
         int requests = 0, advanced = 0; var notices = new List<string>();
+        string? clipboard = null;
+        bool clipboardBusy = false;
         var calls = new List<(string Id, string Operation, ReleaseCatalog? Catalog)>();
         var batches = new List<string[]>();
         TaskCompletionSource? gate = null;
@@ -38,6 +40,11 @@ internal static class DashboardInstallationTests
                 return worker?.Task ?? Task.FromResult(ids.Select(id => new InstallResult(id, "install", "成功", "検証済み")).ToArray());
             },
             showInstaller: (_, _) => advanced++, notify: notices.Add, fileExists: _ => true,
+            copyToClipboard: value =>
+            {
+                if (clipboardBusy) throw new System.Runtime.InteropServices.ExternalException();
+                clipboard = value;
+            },
             executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")));
         form.CreateControl(); form.PerformLayout();
         var grid = (DataGridView)form.Controls.Find("toolTable", true).Single();
@@ -64,6 +71,19 @@ internal static class DashboardInstallationTests
         Pump(batch); worker = null;
         check(batches.Count == 1 && status.Text.Contains("失敗 1件 / 成功 1件") &&
             grid.Rows[0].Cells["detail"].ToolTipText.Contains("終了コード：7"), "個別の失敗理由と全体結果を一覧に表示する");
+        var copy = (Button)form.Controls.Find("copyFailureLog", true).Single();
+        var click = typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        grid.CurrentCell = grid.Rows[1].Cells[0];
+        click.Invoke(copy, [EventArgs.Empty]);
+        check(!copy.Enabled && clipboard == null, "成功した行からは失敗ログをコピーしない");
+        grid.CurrentCell = grid.Rows[0].Cells[0];
+        click.Invoke(copy, [EventArgs.Empty]);
+        check(copy.Enabled && clipboard is { } text && text.Contains(tools[0].Name) && text.Contains("インストール 失敗") &&
+            text.Contains("終了コード：7") && status.Text.Contains("失敗 1件"), "選択した失敗行では終了コードをコピーでき、一覧の結果も残る");
+        clipboardBusy = true;
+        click.Invoke(copy, [EventArgs.Empty]);
+        check(notices.Last().Contains("クリップボードを使用できません"), "クリップボードが使用中なら再試行を案内する");
+        clipboardBusy = false;
         grid.CurrentCell = grid.Rows[0].Cells[0];
         gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = form.OpenToolInstallation("install");
@@ -165,12 +185,14 @@ internal static class DashboardInstallationTests
         var notices = new List<string>();
         var installerDialogs = 0;
         var confirmations = new List<string>();
+        string? clipboard = null;
         bool approve = false;
         using var form = new Dashboard(root,
             detectInstallation: tool => actual[Array.FindIndex(tools, t => t.Id == tool.Id)],
             releaseCheck: (_, package, _) => Task.FromResult(new PublicRelease(package, package != null, false, "fixture")),
             executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")), fileExists: _ => true,
             showToolInstaller: (_, _, _) => installerDialogs++, notify: notices.Add,
+            copyToClipboard: value => clipboard = value,
             confirmUpdates: message => { confirmations.Add(message); return approve; },
             runUpdates: (targets, _, _, _) =>
             {
@@ -204,5 +226,14 @@ internal static class DashboardInstallationTests
             "すべて更新は表示条件に関わらず新しい公開版がある導入済みアプリだけを画面なしで順に処理");
         check(form.Controls.Find("toolUpdateStatus", true).Single().Text.Contains("失敗 1件 / 成功 1件") &&
             grid.Rows[0].Cells["detail"].ToolTipText.Contains("終了コード：7"), "結果件数と個別の失敗理由を一覧に表示");
+        filter.SelectedIndex = 0;
+        grid.CurrentCell = grid.Rows[0].Cells[0];
+        grid.ClearSelection();
+        grid.Rows[0].Selected = true;
+        var copy = (Button)form.Controls.Find("copyFailureLog", true).Single();
+        typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(copy, [EventArgs.Empty]);
+        check(copy.Enabled && clipboard is { } text && text.Contains("アップデート 失敗") && text.Contains("検証用終了コード：7"),
+            "アップデート後も失敗したアプリを選び直せば今回の理由をコピーできる");
     }
 }

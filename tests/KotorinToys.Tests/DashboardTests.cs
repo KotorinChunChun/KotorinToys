@@ -32,8 +32,10 @@ internal static class DashboardTests
         check(new[] { "overallStatus", "selectedStatus", "lastOperation", "catalogStatus", "selfUpdateStatus" }
             .All(name => form.Controls.Find(name, true).Length == 0), "メイン下部の状態・説明ラベルを生成しない");
         var updateStatus = form.Controls.Find("toolUpdateStatus", true).Single();
+        var updateStatusActions = form.Controls.Find("updateStatusActions", true).Single();
         check(grid.Parent is TableLayoutPanel layout && form.Controls.Find("viewBar", true).Length == 1 &&
-            !updateStatus.Visible && layout.GetRowHeights()[layout.GetRow(updateStatus)] == 0,
+            updateStatus.Parent == updateStatusActions && !updateStatusActions.Visible &&
+            layout.GetRowHeights()[layout.GetRow(updateStatusActions)] == 0,
             "更新を開始するまで結果欄を表示せず、一覧に高さを確保する");
         check(!((Button)form.Controls.Find("updateSelected", true).Single()).Enabled, "同一版はアップデートを無効にする");
         check(((Button)form.Controls.Find("uninstallSelected", true).Single()).Enabled &&

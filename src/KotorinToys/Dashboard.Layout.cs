@@ -69,7 +69,10 @@ internal sealed partial class Dashboard
         layout.RowStyles.Add(new(SizeType.AutoSize)); layout.RowStyles.Add(new(SizeType.Percent, 100)); layout.RowStyles.Add(new(SizeType.AutoSize)); layout.RowStyles.Add(new(SizeType.AutoSize));
         layout.RowStyles.Add(new(SizeType.AutoSize));
         layout.Controls.Add(viewBar,0,0); layout.Controls.Add(grid, 0, 1); layout.Controls.Add(actions, 0, 2); layout.Controls.Add(hostActions, 0, 3); Controls.Add(layout);
-        layout.Controls.Add(updateStatus, 0, 4);
+        updateStatusActions.Controls.Add(updateStatus);
+        copyFailureLog.Click += (_, _) => CopySelectedFailureLog();
+        updateStatusActions.Controls.Add(copyFailureLog);
+        layout.Controls.Add(updateStatusActions, 0, 4);
         ActionHints.Attach(actions, tooltips); ActionHints.Attach(hostActions, tooltips);
         ActionHints.Attach(layout, tooltips);
         ApplySnapshot(installations, states, releases);

@@ -95,6 +95,7 @@ internal sealed partial class Dashboard
         ActionHints.Apply(update, UpdateAvailability(selected, all: false), tooltips);
         ActionHints.Apply(updateAll, UpdateAvailability([], all: true), tooltips);
         ActionHints.Apply(uninstall, SingleAction("uninstall"), tooltips);
+        UpdateFailureLogAction();
     }
 
     ActionAvailability BatchInstallAvailability(int[] selected)

@@ -129,5 +129,7 @@ internal sealed partial class Dashboard
     {
         updateStatus.Text = text;
         updateStatus.Visible = true;
+        updateStatusActions.Visible = true;
+        UpdateFailureLogAction();
     }
 }

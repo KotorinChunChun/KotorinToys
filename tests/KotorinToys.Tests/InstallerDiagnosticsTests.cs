@@ -28,11 +28,21 @@ internal static class InstallerDiagnosticsTests
         var result = await adapter.Install(tool,catalog);
         check(result.State=="失敗" && result.ExitCode==7 && result.Detail.Contains("終了コード：7") && result.Detail.Contains("導入先の照合"),"異常終了のコード・Inno UTF16ログの理由を表示");
         check(Directory.GetFiles(logs,"operation.txt",SearchOption.AllDirectories).Length==1 && File.ReadAllText(Directory.GetFiles(logs,"operation.txt",SearchOption.AllDirectories)[0]).Contains("終了コード：7"),"結果・終了コードをPC内へ永続保存");
+        var restored = JsonSerializer.Deserialize<InstallResult>(JsonSerializer.Serialize(result, ToolCatalog.Json), ToolCatalog.Json)!;
+        check(restored.DiagnosticId != null && InstallerDiagnostics.ReadInstallerLog(restored, logs) == "Error: 導入先の照合を確認できません。",
+            "バックグラウンド結果の診断IDを使って今回のインストーラーログを取得する");
+        var legacy = restored with { DiagnosticId = null, Detail = restored.Detail + " / 元の状態へ復帰" };
+        check(InstallerDiagnostics.ReadInstallerLog(legacy, logs)?.Contains("導入先の照合") == true,
+            "旧版の結果に後続メッセージがあっても既定の診断ログを取得できる");
+        check(InstallerDiagnostics.ReadInstallerLog(restored with { DiagnosticId = "../operation.txt" }, logs) == null &&
+            InstallerDiagnostics.ReadInstallerLog(legacy, Path.Combine(folder, "other-logs")) == null,
+            "診断フォルダーから外れるIDや旧版ログ先を読まない");
         await adapter.Install(tool,catalog);
         check(calls==2 && Directory.GetDirectories(logs).Length==2,"再試行はログを上書きせず別操作として保存");
         File.WriteAllText(file,"改変");
         result = await adapter.Install(tool,catalog);
         check(calls==2 && result.ExitCode==null && result.Detail.Contains("未取得") && result.Detail.Contains("SHA-256"),"ハッシュ不一致は開始前として記録し実行しない");
+        check(InstallerDiagnostics.ReadInstallerLog(result, logs) == null, "インストーラー開始前の失敗はネイティブログなしで扱う");
         File.WriteAllText(file,"実行しないfixture");
         var throwing = new InstallerAdapter(new(root), (_,_)=>throw new IOException("起動拒否"), diagnosticDirectory:logs);
         result = await throwing.Install(tool,catalog);

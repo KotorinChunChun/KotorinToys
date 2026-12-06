@@ -9,6 +9,7 @@ internal sealed partial class Dashboard : BrandedForm
         SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = true,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells };
     readonly Action<string> notify;
+    readonly Action<string> copyToClipboard;
     readonly Action<string, string> showDetails;
     readonly ToolLocations locations;
     readonly ContextMenuStrip detailMenu = new();
@@ -18,7 +19,9 @@ internal sealed partial class Dashboard : BrandedForm
     readonly Button update = new() { Name = "updateSelected", Text = "アップデート", AutoSize = true, Enabled = false };
     const string UpdateAllText = "すべてのツールをアップデート";
     readonly Button updateAll = new() { Name = "updateAll", Text = UpdateAllText, AutoSize = true, Enabled = false };
+    readonly FlowLayoutPanel updateStatusActions = new() { Name = "updateStatusActions", Dock = DockStyle.Fill, AutoSize = true, Margin = Padding.Empty, Visible = false };
     readonly Label updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 2, 12, 8) };
+    readonly Button copyFailureLog = new() { Name = "copyFailureLog", Text = "失敗ログをコピー", AutoSize = true, Visible = false, Enabled = false };
     readonly Dictionary<string, InstallResult> updateResults = new();
     readonly Button uninstall = new() { Name = "uninstallSelected", Text = "アンインストール", AutoSize = true, Enabled = false };
     readonly Button github = new() { Name = "github", Text = "GitHubを開く", AutoSize = true, Enabled = false };
@@ -76,7 +79,7 @@ internal sealed partial class Dashboard : BrandedForm
         Func<ToolDefinition,bool,Task<ToolState>>? controlExecution = null, ToolLocations? locations = null,
         Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, CancellationToken, Task<InstallResult[]>>? runInstalls = null,
         Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>>? runUpdates = null,
-        Func<string, bool>? confirmUpdates = null, TimeProvider? refreshClock = null)
+        Func<string, bool>? confirmUpdates = null, TimeProvider? refreshClock = null, Action<string>? copyToClipboard = null)
     {
         this.refreshClock = refreshClock ?? TimeProvider.System;
         manager = toolManager ?? new(root); tools = manager.Load();
@@ -93,6 +96,7 @@ internal sealed partial class Dashboard : BrandedForm
                 form.ShowDialog(this);
             };
         this.notify = notify ?? (message => MessageBox.Show(this, message, WindowTitle.Create("操作できません"), MessageBoxButtons.OK, MessageBoxIcon.Warning));
+        this.copyToClipboard = copyToClipboard ?? Clipboard.SetText;
         this.startupCheck = startupCheck ?? (startup != null ? new StartupOverviewReader(startup).Read :
             (_, _) => Task.FromResult(new StartupOverview("未確認", "本体設定付きの通常起動で自動起動を照合できます。")));
         this.releaseCheck = releaseCheck ?? CheckRelease;
