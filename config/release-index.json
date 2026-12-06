@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T04:00:18.6024601+00:00",
+  "generatedAt": "2026-12-06T06:46:33.9283762+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2252,7 +2252,13 @@
           ]
         }
       ],
-      "withdrawn": []
+      "withdrawn": [
+        {
+          "tag_name": "v0.1.5.1",
+          "draft": false,
+          "prerelease": true
+        }
+      ]
     },
     {
       "name": "ReadingRepair",
