@@ -19,7 +19,8 @@ internal static class InstallerTests
         var adapter=new InstallerAdapter(new(root),(path,arguments)=>
         {
             executions++;
-            check(arguments.Contains("/NORESTART") && arguments.Contains("/NOFORCECLOSEAPPLICATIONS"),"導入アダプターは再起動と強制終了を禁止");
+            check(arguments.Contains("/NORESTART") && arguments.Contains("/NOFORCECLOSEAPPLICATIONS") &&
+                arguments.Contains("/NORESTARTAPPLICATIONS"),"管理更新はOS再起動・強制終了を禁止し、アプリ再起動の担当を本体に限定する");
             var locked=false;
             try{using var rewrite=new FileStream(path,FileMode.Open,FileAccess.Write,FileShare.ReadWrite);}
             catch(IOException){locked=true;}
