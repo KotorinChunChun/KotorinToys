@@ -36,7 +36,7 @@ KotorinToysは、作者のKotoriChunが個人で開発したWindowsアプリを�
 | 音声 | [ReadingRepair](https://github.com/KotorinChunChun/ReadingRepair) | 日本語の読み上げで誤読される語を見つけ、音声合成用の辞書を直す |
 | 音声 | [TranscriptionServer](https://github.com/KotorinChunChun/TranscriptionServer) | 音声や動画の文字起こしと話者分離を、複数のアプリで使う |
 | 音声 | [TalkRecorder](https://github.com/KotorinChunChun/TalkRecorder) | マイクとスピーカーの音を同時に録り、デバイス別に保存する |
-| 翻訳・文字認識 | [FocusTranslator](https://github.com/KotorinChunChun/FocusTranslator)（ローカル） | コピーできない画面上の文字を取り出し、翻訳や用語の確認に使う |
+| 翻訳・文字認識 | [FocusTranslator](https://github.com/KotorinChunChun/FocusTranslator)（公開） | コピーできない画面上の文字を取り出し、翻訳や用語の確認に使う |
 | データ管理 | [EveryDB](https://github.com/KotorinChunChun/EveryDB) | 別々のデータに散らばった情報を、一か所から検索する |
 | データ管理 | [HttpSelector](https://github.com/KotorinChunChun/HttpSelector) | リンク先を確認し、仕事用や個人用など、使いたいブラウザーのプロファイルで開く |
 | データ管理 | [SmartPaste](https://github.com/KotorinChunChun/SmartPaste) | エクスプローラーに貼り付けるファイルの名前を、その場で確認して整理する |
