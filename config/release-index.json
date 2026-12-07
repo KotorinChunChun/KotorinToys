@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T21:53:52.8726958+00:00",
+  "generatedAt": "2026-12-07T23:24:11.5494445+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -588,6 +588,209 @@
               "size": 3615946,
               "digest": "sha256:263bb36358169a4a8f1bf0e5142d291ffb69d3e938d199dc53b9b9eb49c9a226",
               "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.0/THIRD_PARTY_NOTICES.txt"
+            }
+          ]
+        }
+      ],
+      "withdrawn": []
+    },
+    {
+      "name": "FocusTranslator",
+      "available": true,
+      "releases": [
+        {
+          "tag_name": "v0.5.9",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-07T23:22:50Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.9.zip",
+              "state": "uploaded",
+              "size": 20683142,
+              "digest": "sha256:1927dc9e1d5b05eebec9581da93182e197c556f1e37f8961f759839639446eee",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.9/focus-translator_v0.5.9.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.9_Setup.exe",
+              "state": "uploaded",
+              "size": 17821800,
+              "digest": "sha256:f42bd63e81d4ea72ea3bac71ad2d14e883e6e71ca9ca7231b123b87a3a1064a0",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.9/focus-translator_v0.5.9_Setup.exe"
+            },
+            {
+              "name": "focus-translator_v0.5.9_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 392,
+              "digest": "sha256:4c89f95b64079da019c3ee9c10f27af89254a2a94600e9babdfe88a73128f8f6",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.9/focus-translator_v0.5.9_SHA256SUMS.txt"
+            },
+            {
+              "name": "FocusTranslator-0.5.9-setup.exe",
+              "state": "uploaded",
+              "size": 20611332,
+              "digest": "sha256:56aa88a97a1da97badbbcd96038ffd5498ef87a13764b954cc51375e07eb15e9",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.9/FocusTranslator-0.5.9-setup.exe"
+            },
+            {
+              "name": "FocusTranslator-packages.json",
+              "state": "uploaded",
+              "size": 446,
+              "digest": "sha256:a466c470b2d4896ecde3e5f8814a72c6ac1ddffeba5cc63d874b271cc1603798",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.9/FocusTranslator-packages.json"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.8",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-11-22T01:06:15Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.8.zip",
+              "state": "uploaded",
+              "size": 20649845,
+              "digest": "sha256:8668acfecaca68c4e8102383ccf24409db6ab72c484c24ed4e183ade61626931",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.8/focus-translator_v0.5.8.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.8_Setup.exe",
+              "state": "uploaded",
+              "size": 17801376,
+              "digest": "sha256:6af6e690a32561539435808bdfabc1f34f34b03b6536e2938d7f786a5798dcfe",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.8/focus-translator_v0.5.8_Setup.exe"
+            },
+            {
+              "name": "focus-translator_v0.5.8_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 196,
+              "digest": "sha256:1e7cd4114ff1648280630cb6649d697307b7bc1c75d49b6fc021c8606b55ea3b",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.8/focus-translator_v0.5.8_SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.7",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-09-05T12:20:18Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.7.zip",
+              "state": "uploaded",
+              "size": 20300970,
+              "digest": "sha256:40ce909a7694fb99801021c7e7ba9734cfcf63de79780063de73ed75825f63e3",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.7/focus-translator_v0.5.7.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.7_Setup.exe",
+              "state": "uploaded",
+              "size": 17629013,
+              "digest": "sha256:a1553c305058fbd515b927e694b8389df5c682441c08777732728126dd3f937f",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.7/focus-translator_v0.5.7_Setup.exe"
+            },
+            {
+              "name": "focus-translator_v0.5.7_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 196,
+              "digest": "sha256:81971fe96e7d1a8e9ddbaf699b0c4113ef5f697cf72831b858d8f6d23f177113",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.7/focus-translator_v0.5.7_SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.6",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-08-31T15:44:03Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.6.zip",
+              "state": "uploaded",
+              "size": 20299160,
+              "digest": "sha256:fc1009acde7355b7f362be072c4cb04cccaf5714fce59c788f3f016419699872",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.6/focus-translator_v0.5.6.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.6_Setup.exe",
+              "state": "uploaded",
+              "size": 17624670,
+              "digest": "sha256:0378618f6a5e4e905c985fe06e02239cd2f3eda545806fb715270fae1a9fe365",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.6/focus-translator_v0.5.6_Setup.exe"
+            },
+            {
+              "name": "focus-translator_v0.5.6_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 196,
+              "digest": "sha256:891c957610dd2152867913c2b71925e3d6acb089ace43bd4e142bf411242fc53",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.6/focus-translator_v0.5.6_SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.5",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-07-31T17:23:00Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.5.zip",
+              "state": "uploaded",
+              "size": 19848949,
+              "digest": "sha256:e1f13c134a1a94c040e474844e8366b55f93e64d2a190818148cef93b28972bd",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.5/focus-translator_v0.5.5.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.5_Setup.exe",
+              "state": "uploaded",
+              "size": 17567401,
+              "digest": "sha256:da9737f8c11f9d6463af0d60f27bbd3a05b6eb178ccb2197b3d770888d2b74d3",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.5/focus-translator_v0.5.5_Setup.exe"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.4",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-07-22T14:39:19Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.4.zip",
+              "state": "uploaded",
+              "size": 20126966,
+              "digest": "sha256:d2cc44a7c7d42a34cab16ac2c62a86d60b851eec3b5797926e23c596a8509dc3",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.4/focus-translator_v0.5.4.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.4_Setup.exe",
+              "state": "uploaded",
+              "size": 17529652,
+              "digest": "sha256:a9b306e7aa482de18aab3e1d2a151efccb42a9f4e79171a7345c05df829a6f4b",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.4/focus-translator_v0.5.4_Setup.exe"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.5.3",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-07-22T01:53:21Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.3.zip",
+              "state": "uploaded",
+              "size": 20104636,
+              "digest": "sha256:d5a9dc54ea05b569be3c5818d8decc4176c67629628207a6d64065a07edb0895",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.3/focus-translator_v0.5.3.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.3_Setup.exe",
+              "state": "uploaded",
+              "size": 17510480,
+              "digest": "sha256:4a7f65b2b8c209f69402dd1654defd7e90aa8da76608953d7ead348972c9c9bb",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.3/focus-translator_v0.5.3_Setup.exe"
             }
           ]
         }
