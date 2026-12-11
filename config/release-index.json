@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T03:28:02.9058129+00:00",
+  "generatedAt": "2026-12-11T20:53:13.6184990+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2286,6 +2286,35 @@
       "name": "RdpManager",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.5.4",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-11T16:19:36Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.5.4-setup.exe",
+              "state": "uploaded",
+              "size": 8371318,
+              "digest": "sha256:735d592761f6fb3a88da6c177e7471a03117ead9dfb7070ebd3b7eec924de8c4",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.4/RdpManager-0.1.5.4-setup.exe"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 407,
+              "digest": "sha256:fe84dfdda21894836313e6c7b687e267affbe22c42e2cce435bdca785450d8e2",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.4/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:2277abf1592b0ebb230cd45b51a97a641f6aabd69ccfcb958c21515f41e23f02",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.4/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.5.3",
           "draft": false,
