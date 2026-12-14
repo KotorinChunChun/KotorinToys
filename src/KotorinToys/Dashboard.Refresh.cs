@@ -4,6 +4,13 @@ namespace KotorinToys;
 
 internal sealed partial class Dashboard
 {
+    internal async Task RefreshDisplayedList()
+    {
+        if (UiClosed || !Visible || busy) return;
+        RestoreBackgroundJob();
+        if (!await RefreshVisibleDashboard()) await RefreshStates();
+    }
+
     Task RefreshStates(bool afterOperation = false)
     {
         if ((busy || refreshingCatalog) && !afterOperation || IsDisposed) return Task.CompletedTask;

@@ -76,18 +76,8 @@ internal sealed partial class Dashboard
         ActionHints.Attach(actions, tooltips); ActionHints.Attach(hostActions, tooltips);
         ActionHints.Attach(layout, tooltips);
         ApplySnapshot(installations, states, releases);
-        VisibleChanged += async (_, _) =>
-        {
-            if (!Visible || UiClosed) return;
-            RestoreBackgroundJob();
-            await RefreshVisibleDashboard();
-        };
-        timer.Tick += async (_, _) =>
-        {
-            if (busy || UiClosed) return;
-            RestoreBackgroundJob();
-            if (!await RefreshVisibleDashboard()) await RefreshStates();
-        };
+        VisibleChanged += async (_, _) => await RefreshDisplayedList();
+        timer.Tick += async (_, _) => await RefreshDisplayedList();
     }
 
     void SelectOne(int row, string column)

@@ -83,10 +83,10 @@ internal static class DashboardRefreshTests
     static void CheckVisibleRefresh(string root, int toolCount, Action<bool, string> check)
     {
         var clock = new RefreshClock();
-        int requests = 0;
+        int requests = 0, probes = 0;
         using var form = new Dashboard(root, refreshClock: clock,
             detectInstallation: _ => new("未導入", null, null, null),
-            executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")),
+            executionCheck: (_, _) => { probes++; return Task.FromResult(new ToolState("停止中")); },
             releaseCheck: (_, package, _) =>
             {
                 requests++;
@@ -94,15 +94,19 @@ internal static class DashboardRefreshTests
             },
             runUpdates: (_, _, _, _) => Task.FromResult<InstallResult[]>([]));
 
-        Pump(form.RefreshVisibleDashboard());
-        check(requests == 0, "トレイ起動では公開情報を自動取得しない");
+        form.StartMonitoring();
+        Pump(form.RefreshDisplayedList());
+        check(!form.Monitoring && probes == 0 && requests == 0, "トレイ起動では定期監視も公開照合も開始しない");
         form.Show();
-        check(requests == toolCount, "初めて一覧を表示したら公開情報を取得する");
+        check(form.Monitoring && probes == toolCount && requests == toolCount, "初回表示で監視を開始し公開情報と端末状態を一度取得");
         clock.Advance(TimeSpan.FromMinutes(9));
-        Pump(form.RefreshVisibleDashboard());
+        Pump(form.RefreshDisplayedList());
+        check(probes == 2 * toolCount && requests == toolCount, "表示中の定期確認は端末状態だけ更新");
         form.Hide();
+        Pump(form.RefreshDisplayedList());
+        check(!form.Monitoring && probes == 2 * toolCount, "格納後は遅れて届いたタイマーでも照合しない");
         form.Show();
-        check(requests == toolCount, "10分以内は開き直しても通信しない");
+        check(form.Monitoring && probes == 3 * toolCount && requests == toolCount, "10分以内に開き直すと即時に端末状態だけ再確認");
         clock.Advance(TimeSpan.FromMinutes(1));
         Pump(form.RefreshVisibleDashboard());
         Pump(form.RefreshVisibleDashboard());

@@ -39,6 +39,12 @@ internal static class DashboardTrayTests
         check(openApps.DropDownItems[target.Id]!.Enabled && openApps.DropDownItems[unused.Id] == null &&
             openApps.DropDownItems[missing.Id] is { Enabled: false, ToolTipText: var reason } && reason?.Contains("実行ファイル") == true,
             "トレイは未導入を省き、実行ファイルなしの導入済みアプリには無効理由を表示");
+        var opening = typeof(ContextMenuStrip).GetMethod("OnOpening", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        exists = false;
+        opening.Invoke(menu, [new CancelEventArgs()]);
+        check(!openApps.DropDownItems[target.Id]!.Enabled && !dashboard.Visible, "トレイを開いた時点で実行ファイルの消失を反映");
+        exists = true;
+        opening.Invoke(menu, [new CancelEventArgs()]);
         openApps.DropDownItems[target.Id]!.PerformClick();
         check(starts.SequenceEqual([target.Id]) && ReferenceEquals(grid.CurrentRow, selected) && !dashboard.Visible,
             "トレイから一覧の選択や表示を変えずに、選んだアプリだけを起動");
@@ -58,7 +64,6 @@ internal static class DashboardTrayTests
             "トレイの一括アップデートは一度確認し、取消結果を通知");
         approve = true;
         update.PerformClick();
-        var opening = typeof(ContextMenuStrip).GetMethod("OnOpening", BindingFlags.Instance | BindingFlags.NonPublic)!;
         opening.Invoke(menu, [new CancelEventArgs()]);
         check(confirmation == 2 && !openApps.Enabled && !update.Enabled && !menu.Items["hostUpdate"]!.Enabled,
             "トレイから更新処理中は再実行・アプリ起動・本体更新をグレーアウト");

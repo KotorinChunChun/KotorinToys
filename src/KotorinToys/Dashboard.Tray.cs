@@ -2,7 +2,16 @@ namespace KotorinToys;
 
 internal sealed partial class Dashboard
 {
-    internal void StartMonitoring() => timer.Start();
+    internal bool Monitoring => timer.Enabled;
+
+    internal void StartMonitoring()
+    {
+        timer.Enabled = Visible;
+        VisibleChanged += (_, _) =>
+        {
+            if (!UiClosed) timer.Enabled = Visible;
+        };
+    }
 
     internal ContextMenuStrip CreateTrayMenu(Action showDashboard, Action exitHost, Action? hideWindows = null)
     {
@@ -74,7 +83,15 @@ internal sealed partial class Dashboard
         }
 
         UpdateItems();
-        menu.Opening += (_, _) => UpdateItems();
+        menu.Opening += async (_, _) =>
+        {
+            UpdateItems();
+            if (Visible || !CanOperate) return;
+            // 常駐中は定期照合しない。メニューを使うときだけ端末の状態を読み直す。
+            RestoreBackgroundJob();
+            await RefreshStates();
+            if (!UiClosed && !menu.IsDisposed && !openApps.DropDown.Visible) UpdateItems();
+        };
         return menu;
     }
 }
