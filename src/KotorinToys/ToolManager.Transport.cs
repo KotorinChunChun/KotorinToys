@@ -14,10 +14,22 @@ internal sealed partial class ToolManager
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
 
-    public async Task<Reply> Send(ToolDefinition tool, string command, int? expectedPid = null, CancellationToken cancellation = default)
+    static string PipeName(ToolDefinition tool)
     {
         var pipeId = tool.Msix is { } msix ? tool.Id + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(msix.FamilyName))).ToLowerInvariant() : tool.Id;
-        var name = "KotorinToys." + WindowsIdentity.GetCurrent().User!.Value + "." + pipeId;
+        return Integration.ManagementEndpoint.PipeName(pipeId);
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool WaitNamedPipe(string name, uint timeout);
+
+    // ERROR_FILE_NOT_FOUND のときだけ省略可能。使用中や権限不足は通常の照合へ戻す。
+    static bool MissingPipe(ToolDefinition tool) =>
+        !WaitNamedPipe(@"\\.\pipe\" + PipeName(tool), 1) && Marshal.GetLastWin32Error() == 2;
+
+    public async Task<Reply> Send(ToolDefinition tool, string command, int? expectedPid = null, CancellationToken cancellation = default)
+    {
+        var name = PipeName(tool);
         using var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(TimeSpan.FromSeconds(2));

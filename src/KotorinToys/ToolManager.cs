@@ -42,9 +42,10 @@ internal sealed partial class ToolManager(string root, Action<ToolDefinition, Pr
         return new(tool, installed, runtimes, state, startup ?? new(), DateTimeOffset.UtcNow, installed.State == "導入済み" ? (tool.Msix != null ? "現在ユーザーの署名付きMSIX登録・Publisher・Manifest・4部版" : "HKCU Inno登録・製品定義・EXE製品名／版") : "正式導入検出と開発配置は別扱い");
     }
 
-    public string Executable(ToolDefinition tool)
+    public string Executable(ToolDefinition tool) => Executable(tool, Installation(tool));
+
+    string Executable(ToolDefinition tool, InstallationState installed)
     {
-        var installed = Installation(tool);
         if (installed.State == "導入済み" || tool.Msix != null && installed.State == "更新が必要")
             return installed.Executable!;
         if (installed.State != "未導入")

@@ -23,10 +23,21 @@ internal sealed partial class Dashboard
         var current = tools;
         try
         {
-            var execution = await Task.WhenAll(current.Select(tool => executionCheck(tool, lifetime.Token)));
+            // 操作前後は従来どおり個別に照合し、完了時点で導入状態を取り直す。
+            var actual = afterOperation || executionCheck != null ? null : current.Select(detectInstallation).ToArray();
+            var execution = actual != null
+                ? await manager.DisplayStates(current, actual, lifetime.Token)
+                : await Task.WhenAll(current.Select(tool => (executionCheck ?? manager.Status)(tool, lifetime.Token)));
             if (IsDisposed || busy && !afterOperation || !ReferenceEquals(current, tools)) return;
+            actual ??= current.Select(detectInstallation).ToArray();
+            if (!afterOperation && stateError == null && actual.SequenceEqual(installations) && execution.SequenceEqual(states))
+            {
+                // セルの再設定は全行の高さと並び順の再計算を伴う。操作可否は毎回見直す。
+                UpdateActions();
+                return;
+            }
             stateError = null;
-            ApplySnapshot(current.Select(detectInstallation).ToArray(), execution, releases);
+            ApplySnapshot(actual, execution, releases);
         }
         catch (Exception ex) { if (!IsDisposed) { stateError = "状態取得失敗：" + ex.Message; UpdateDetails(); } }
     }

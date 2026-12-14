@@ -42,7 +42,7 @@ internal sealed partial class Dashboard : BrandedForm
     readonly Func<ToolDefinition, InstallationState> detectInstallation;
     readonly Action<Uri> openRepository;
     readonly Func<string, bool> fileExists;
-    readonly Func<ToolDefinition, CancellationToken, Task<ToolState>> executionCheck;
+    readonly Func<ToolDefinition, CancellationToken, Task<ToolState>>? executionCheck;
     readonly Func<ToolDefinition,bool,Task<ToolState>> controlExecution;
     readonly IHostSelfUpdateService selfUpdates;
     readonly Action showSelfUpdater;
@@ -113,7 +113,7 @@ internal sealed partial class Dashboard : BrandedForm
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         this.detectInstallation = detectInstallation ?? manager.Installation;
         this.fileExists = fileExists ?? File.Exists;
-        this.executionCheck = executionCheck ?? manager.Status;
+        this.executionCheck = executionCheck;
         this.controlExecution = controlExecution ?? ((tool,starting)=>starting?manager.Start(tool):manager.Stop(tool));
         this.openRepository = openRepository ?? (uri => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }));

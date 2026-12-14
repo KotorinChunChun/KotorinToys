@@ -9,13 +9,39 @@ namespace KotorinToys;
 
 internal sealed partial class ToolManager
 {
-    public async Task<ToolState> Status(ToolDefinition tool, CancellationToken cancellation = default)
+    // 表示用に限り、1回の一覧更新内で同じプロセス一覧と導入情報を使う。
+    internal async Task<ToolState[]> DisplayStates(ToolDefinition[] tools, InstallationState[] installed, CancellationToken cancellation)
     {
-        if (tool.Msix != null && Installation(tool).State == "未導入")
+        cancellation.ThrowIfCancellationRequested();
+        var processes = Process.GetProcesses();
+        try
         {
-            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(tool.InstalledExecutable)))
+            var byName = processes.ToLookup(p => p.ProcessName, StringComparer.OrdinalIgnoreCase);
+            return await Task.WhenAll(tools.Select((tool, i) => ReadStatus(tool, installed[i], byName, cancellation)));
+        }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
+    }
+
+    public Task<ToolState> Status(ToolDefinition tool, CancellationToken cancellation = default) =>
+        ReadStatus(tool, null, null, cancellation);
+
+    async Task<ToolState> ReadStatus(ToolDefinition tool, InstallationState? snapshot,
+        ILookup<string, Process>? byName, CancellationToken cancellation)
+    {
+        IEnumerable<Process> Find(string executable)
+        {
+            var name = Path.GetFileNameWithoutExtension(executable);
+            return byName == null ? Process.GetProcessesByName(name) : byName[name];
+        }
+
+        if (tool.Msix != null && (snapshot ?? Installation(tool)).State == "未導入")
+        {
+            foreach (var process in Find(tool.InstalledExecutable))
             {
-                using (process)
+                using (byName == null ? process : null)
                 {
                     try
                     {
@@ -31,8 +57,8 @@ internal sealed partial class ToolManager
         string path;
         try
         {
-            var installed = Installation(tool);
-            path = installed is { State: "修復が必要", Repairable: true, Executable: not null } ? installed.Executable : Executable(tool);
+            var installed = snapshot ?? Installation(tool);
+            path = installed is { State: "修復が必要", Repairable: true, Executable: not null } ? installed.Executable : Executable(tool, installed);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -42,9 +68,15 @@ internal sealed partial class ToolManager
         bool inaccessible = false;
         var matches = new List<int>();
         var administrators = new List<ToolState>();
-        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
+        var candidates = Find(path);
+        if (byName != null && !candidates.Any() && !TranscriptionDistribution.Supports(tool) && MissingPipe(tool))
         {
-            using (process)
+            cancellation.ThrowIfCancellationRequested();
+            return new("停止中", Detail: File.Exists(path) ? "" : "実行ファイルがありません。");
+        }
+        foreach (var process in candidates)
+        {
+            using (byName == null ? process : null)
             {
                 try
                 {

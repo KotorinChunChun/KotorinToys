@@ -111,7 +111,11 @@ internal sealed partial class Dashboard
             return;
         }
         restoredUpdate = report;
-        if (report.Finished) ShowToolJobResults(report.Results, report.Operation);
+        if (report.Finished)
+        {
+            ShowToolJobResults(report.Results, report.Operation);
+            UpdateDetails();
+        }
         else SetUpdateStatus("バックグラウンドで" + JobLabel(report.Operation) + "中");
     }
 

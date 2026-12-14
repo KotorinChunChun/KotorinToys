@@ -77,7 +77,40 @@ internal static class DashboardRefreshTests
         check(requests == before + tools.Length, "状態更新にも公開版の再取得を含む");
         CheckClosingDuringRefresh(root, tools.Length, check);
         CheckVisibleRefresh(root, tools.Length, check);
+        CheckDisplayStates(root, check);
         RepositoryButtonTests.Run(root, check);
+    }
+
+    static void CheckDisplayStates(string root, Action<bool, string> check)
+    {
+        var manager = new ToolManager(root);
+        var id = "idle-" + Guid.NewGuid().ToString("N");
+        var absent = new ToolDefinition(id, id, id + ".exe", "README.md");
+        var missing = new InstallationState("導入済み", "1.0.0", root, Path.Combine(root, id + ".exe"));
+        var stopped = manager.DisplayStates([absent], [missing], default);
+        check(stopped.IsCompletedSuccessfully && stopped.Result.Single() is { State: "停止中", Detail: "実行ファイルがありません。" },
+            "プロセスと管理窓口がない場合は接続待ちせず停止中を返す");
+
+        // 実行名が異なる開発版も、管理窓口があるときは従来どおり実行先を検証する。
+        using var control = new Control();
+        using var endpoint = new KotorinToys.Integration.ManagementEndpoint(id, control, () => { }, () => { });
+        var running = missing with { Executable = Environment.ProcessPath };
+        var active = manager.DisplayStates([absent], [running], default);
+        Pump(active);
+        check(active.Result.Single() is { State: "実行中" } state && state.Pid == Environment.ProcessId,
+            "同名プロセスがあれば管理窓口と実行先を照合する");
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        Task<ToolState[]> other;
+        do
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+            other = manager.DisplayStates([absent], [missing], default);
+            Pump(other);
+        } while (other.Result.Single().State == "停止中" && DateTime.UtcNow < deadline);
+        check(other.Result.Single() is { State: "確認できない", RunningExecutable: not null } alternate &&
+            alternate.Pid == Environment.ProcessId && alternate.ExpectedExecutable == missing.Executable,
+            "同名プロセスがなくても別配置で応答するアプリを停止中と誤認しない");
     }
 
     static void CheckVisibleRefresh(string root, int toolCount, Action<bool, string> check)
