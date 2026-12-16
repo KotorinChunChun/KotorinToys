@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:24:42.2537601+00:00",
+  "generatedAt": "2026-12-16T21:44:16.9245443+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -3565,6 +3565,42 @@
       "name": "TranscriptionServer",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.23",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-16T16:33:34Z",
+          "assets": [
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 326,
+              "digest": "sha256:ba34234c56acfc576b1db24273cc65c7f147a65e57a714c6d647b8c01ee72476",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.23/SHA256SUMS.txt"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.23-setup-x64.exe",
+              "state": "uploaded",
+              "size": 6137568,
+              "digest": "sha256:49732e080a8f83ab981259fc07b5e0776074f909448bff7e59b2925d37ee384e",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.23/TranscriptionServer-v0.1.23-setup-x64.exe"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.23-source.zip",
+              "state": "uploaded",
+              "size": 422366,
+              "digest": "sha256:fd25a9962fbe0a365cb73779b7f6f3a2c32bf274f2c5fd7c8e58d5e81454b904",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.23/TranscriptionServer-v0.1.23-source.zip"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.23-windows-x64.zip",
+              "state": "uploaded",
+              "size": 5647744,
+              "digest": "sha256:81cb46e5fd25a3fe260a614361b1e0e618d1c412b137452774e44b1ec6826e86",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.23/TranscriptionServer-v0.1.23-windows-x64.zip"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.22",
           "draft": false,
