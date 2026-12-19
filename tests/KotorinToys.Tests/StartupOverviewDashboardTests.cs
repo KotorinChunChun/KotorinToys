@@ -30,7 +30,7 @@ internal static class StartupOverviewDashboardTests
             if (failure && tool.Id == tools[1].Id) throw new IOException("予約の読取拒否");
             return values[tool.Id];
         }
-        using var form = new Dashboard(root, startupCheck: Read, detectInstallation:_=>new("導入済み","1.0.0",root,"fixture.exe"),
+        using var form = new Dashboard(root, startupCheck: Read, executionCheck: (_, _) => Task.FromResult(new ToolState("停止中")), detectInstallation:_=>new("導入済み","1.0.0",root,"fixture.exe"),
             releaseCheck: (_, fallback, _) => Task.FromResult(new PublicRelease(fallback, false, false, "fixture")));
         form.CreateControl(); form.PerformLayout();
         var grid = (DataGridView)form.Controls.Find("toolTable", true).Single();

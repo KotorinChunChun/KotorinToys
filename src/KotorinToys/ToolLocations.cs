@@ -13,7 +13,7 @@ internal sealed class ToolLocations(Func<int, string?>? runningPath = null, Func
     static string? ReadRunningPath(int pid)
     {
         using var process = Process.GetProcessById(pid);
-        return process.SessionId == Process.GetCurrentProcess().SessionId ? process.MainModule?.FileName : null;
+        return process.SessionId == WindowsToolProcess.CurrentSessionId ? process.MainModule?.FileName : null;
     }
 
     internal static string LocalExecutable(string? path) => PathSafety.LocalExecutable(path);

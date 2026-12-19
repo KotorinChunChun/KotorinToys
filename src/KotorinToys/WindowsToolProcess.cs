@@ -7,6 +7,14 @@ namespace KotorinToys;
 
 internal static class WindowsToolProcess
 {
+    // プロセスの所属セッションは生存中に変わらない。照合対象のPIDや昇格状態は都度読み取る。
+    static readonly Lazy<int> Session = new(() =>
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        return current.SessionId;
+    });
+    internal static int CurrentSessionId => Session.Value;
+
     const uint QueryLimitedInformation = 0x1000;
     const uint TokenQuery = 0x0008;
     const int TokenElevation = 20;

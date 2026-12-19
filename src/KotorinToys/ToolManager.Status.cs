@@ -45,7 +45,7 @@ internal sealed partial class ToolManager
                 {
                     try
                     {
-                        if (process.SessionId == Process.GetCurrentProcess().SessionId)
+                        if (process.SessionId == WindowsToolProcess.CurrentSessionId)
                             return new("確認できない", process.Id, "MSIX未導入ですが同名プロセスがあります。開発版などを正常終了してから導入してください。");
                     }
                     catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -80,7 +80,7 @@ internal sealed partial class ToolManager
             {
                 try
                 {
-                    if (process.SessionId != Process.GetCurrentProcess().SessionId)
+                    if (process.SessionId != WindowsToolProcess.CurrentSessionId)
                         continue;
                     var (running, elevated) = tool.Msix == null
                         ? WindowsToolProcess.Read(process.Id)
@@ -119,7 +119,7 @@ internal sealed partial class ToolManager
         {
             var reply = await Send(tool, "status", cancellation: cancellation);
             using var process = Process.GetProcessById(reply.Pid);
-            if (process.SessionId != Process.GetCurrentProcess().SessionId)
+            if (process.SessionId != WindowsToolProcess.CurrentSessionId)
                 return new("確認できない", reply.Pid, "別セッションのインスタンスを検出しました。");
             var running = process.MainModule?.FileName;
             if (!string.Equals(running, path, StringComparison.OrdinalIgnoreCase))

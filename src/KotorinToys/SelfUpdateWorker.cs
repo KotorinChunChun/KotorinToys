@@ -23,7 +23,7 @@ internal static class SelfUpdateWorker
         void ValidateParent(SelfUpdatePlan value)
         {
             if (parent.HasExited || parent.StartTime.ToUniversalTime().Ticks != value.ParentStartUtcTicks ||
-                parent.SessionId != Process.GetCurrentProcess().SessionId ||
+                parent.SessionId != WindowsToolProcess.CurrentSessionId ||
                 !SelfUpdateFiles.SamePath(parent.MainModule?.FileName, PathSafety.Resolve(value.Root, "KotorinToys.exe")))
                 throw new IOException("更新元のPID・起動時刻・セッション・実行先が一致しません。");
         }

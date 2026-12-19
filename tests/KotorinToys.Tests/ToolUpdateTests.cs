@@ -104,5 +104,14 @@ internal static class ToolUpdateTests
             check(result.State == uncertain && !result.Detail.Contains("再起動失敗") && result.Detail.Contains("しません"),
                 "導入状態が不明なら復帰を試みない：" + uncertain);
         }
+
+        events.Clear();
+        var exception = new ToolUpdateCoordinator(_ => registered, _ => Task.FromResult(before),
+            _ => Task.FromResult(new ToolState("停止中")),
+            (_, origin) => { events.Add(origin); return Task.FromResult(restarted); },
+            (_, _, _) => throw new IOException("導入時の例外"));
+        result = await exception.Run(tool, catalog);
+        check(result.State == "失敗" && result.Detail.Contains("導入時の例外") && events.SequenceEqual([before.LaunchOrigin]),
+            "停止後に導入処理が例外で終わっても、元の登録を確認して一度だけ起動経路を復元");
     }
 }

@@ -21,7 +21,7 @@ internal sealed partial class ToolManager
             {
                 foreach (var process in processes)
                 {
-                    if (process.SessionId != Process.GetCurrentProcess().SessionId) continue;
+                    if (process.SessionId != WindowsToolProcess.CurrentSessionId) continue;
                     var (running, elevated) = tool.Msix == null
                         ? WindowsToolProcess.Read(process.Id)
                         : (process.MainModule?.FileName, false);
@@ -62,7 +62,7 @@ internal sealed partial class ToolManager
                 return new("確認できない", process.Pid, "実行中のアプリが正常終了の管理連携に対応していません。アプリ側で終了してから再実行してください。",
                     RunningExecutable: process.Executable, ProcessStartedAtUtc: process.StartedAtUtc);
             using var checkedProcess = Process.GetProcessById(process.Pid);
-            if (checkedProcess.SessionId != Process.GetCurrentProcess().SessionId ||
+            if (checkedProcess.SessionId != WindowsToolProcess.CurrentSessionId ||
                 checkedProcess.StartTime.ToUniversalTime() != process.StartedAtUtc ||
                 !string.Equals(checkedProcess.MainModule?.FileName, process.Executable, StringComparison.OrdinalIgnoreCase))
                 return new("確認できない", Detail: "実行中のアプリが確認中に変わりました。もう一度操作してください。");
@@ -80,6 +80,24 @@ internal sealed partial class ToolManager
             return new("確認できない", Detail: "実行中のアプリを安全に確認できません。アプリ側で終了してから再実行してください。" +
                 (string.IsNullOrWhiteSpace(error.Message) ? "" : " " + error.Message));
         }
+    }
+
+    // 終了通知の直後に同じPIDが列挙される場合がある。終了要求は再送せず、
+    // 列挙の反映だけを短く待つ。時間切れでも必ず全候補と管理窓口を再照合する。
+    async Task<ToolState> StatusAfterExit(ToolDefinition tool, ToolState exited, CancellationToken cancellation)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exited.RunningExecutable));
+            try
+            {
+                if (!processes.Any(process => process.Id == exited.Pid)) break;
+            }
+            finally { foreach (var process in processes) process.Dispose(); }
+            await Task.Delay(100, cancellation);
+        }
+        return await StatusForReplacement(tool, cancellation);
     }
 
     public async Task<ToolState> StopForReplacement(ToolDefinition tool, ToolState expected, CancellationToken cancellation = default)
@@ -107,7 +125,7 @@ internal sealed partial class ToolManager
                 try { await process.WaitForExitAsync(grace.Token); }
                 catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
                 { return current with { State = "確認できない", Detail = "終了応答がなく、プロセスが残っています。更新は開始しません。" + error.Message }; }
-                var final = await StatusForReplacement(tool, cancellation);
+                var final = await StatusAfterExit(tool, current, cancellation);
                 return final.State == "停止中" ? final : final with { State = "確認できない", Detail = "終了後に停止状態を確認できません。" + final.Detail };
             }
             if (reply.Result != "accepted") return current with { Detail = reply.Detail.Length == 0 ? "アプリが正常終了を拒否しました。" : reply.Detail };
@@ -118,7 +136,7 @@ internal sealed partial class ToolManager
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
             { return new("停止処理中", current.Pid, "終了要求を受理しましたが、正常終了をまだ確認できません。"); }
             pendingStops.TryRemove(tool.Id, out _);
-            var after = await StatusForReplacement(tool, cancellation);
+            var after = await StatusAfterExit(tool, current, cancellation);
             return after.State == "停止中" ? after : new("確認できない", Detail: "終了後に別のアプリを検出しました。インストールを中止します。" + after.Detail);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }

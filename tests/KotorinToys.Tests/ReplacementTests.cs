@@ -44,7 +44,13 @@ internal static class ReplacementTests
         try { ReplacementData.Preserve(tool, source, target); check(false, "設定競合を検出"); }
         catch (IOException) { check(File.ReadAllText(oldSettings) == "元の設定" && File.ReadAllText(newSettings) == "導入先の設定", "設定競合は双方を上書きしない"); }
 
-        var exe = Path.Combine(AppContext.BaseDirectory, "KotorinToys.Tests.exe");
+        // 親のテストEXEや並行実行を同名アプリとして検出しないように、試験ごとに固有名の子を使う。
+        var fileName = $"KtFixture{Guid.NewGuid():N}.exe";
+        var exe = Path.Combine(directory, fileName);
+        foreach (var file in new[] { "KotorinToys.Tests.dll", "KotorinToys.Tests.deps.json",
+            "KotorinToys.Tests.runtimeconfig.json", "KotorinToys.dll" })
+            File.Copy(Path.Combine(AppContext.BaseDirectory, file), Path.Combine(directory, file));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "KotorinToys.Tests.exe"), exe);
         check(File.Exists(exe), "隔離テスト用EXEがある");
         foreach (var mode in new[] { "good", "close-before-reply", "refuse", "spoof" })
         {
@@ -54,8 +60,8 @@ internal static class ReplacementTests
             using var process = Process.Start(start) ?? throw new IOException("隔離テスト用プロセスを起動できません。");
             try
             {
-                var isolated = new ToolDefinition(id, "隔離テスト", "missing/KotorinToys.Tests.exe", "README.md",
-                    InstalledExecutable: "KotorinToys.Tests.exe", Capabilities: ["status", "stop"]);
+                var isolated = new ToolDefinition(id, "隔離テスト", "missing/" + fileName, "README.md",
+                    InstalledExecutable: fileName, Capabilities: ["status", "stop"]);
                 var manager = new ToolManager(root);
                 await Task.Delay(800);
                 var state = await manager.StatusForReplacement(isolated);

@@ -20,6 +20,7 @@ internal static class MsixDashboardTests
         var states = tools.Select(_ => new ToolState("停止中")).ToArray();
         var calls = new List<string>(); var notices = new List<string>();
         using var form = new Dashboard(root, releaseCheck: (t, _, _) => Task.FromResult(releases[Array.FindIndex(tools, tool => tool.Id == t.Id)]),
+            executionCheck: (t, _) => Task.FromResult(states[Array.FindIndex(tools, tool => tool.Id == t.Id)]),
             detectInstallation: t => actual[Array.FindIndex(tools, tool => tool.Id == t.Id)],
             showToolInstaller: (id, operation, catalog) => calls.Add(id + ":" + operation + ":" + catalog?.Packages.Single().Package.Kind),
             runInstalls: (targets, catalog, _) =>
