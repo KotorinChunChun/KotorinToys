@@ -17,7 +17,9 @@ internal sealed partial class ToolManager
     static string PipeName(ToolDefinition tool)
     {
         var pipeId = tool.Msix is { } msix ? tool.Id + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(msix.FamilyName))).ToLowerInvariant() : tool.Id;
-        return Integration.ManagementEndpoint.PipeName(pipeId);
+        // 保守用EXEでも使うため、WinFormsを含む受信側には依存しない。
+        using var identity = WindowsIdentity.GetCurrent();
+        return "KotorinToys." + identity.User!.Value + "." + pipeId;
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
