@@ -51,16 +51,9 @@ internal sealed partial class PublicReleaseClient
             if (response.StatusCode == HttpStatusCode.Forbidden) throw new ReleaseReadException(ReleaseProblem.Connection, "GitHubへのアクセスが拒否されました。公開先の状態を確認し、時間をおいて再確認してください。");
             if (response.StatusCode == HttpStatusCode.NotFound) throw new ReleaseReadException(ReleaseProblem.Unavailable, "公開ファイルが見つかりません。配布元のRelease・台帳・ファイル名を確認してください。");
             response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentLength > limit) throw new IOException("公開情報の容量上限を超えました。");
-            await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-            using var content = new MemoryStream();
-            var buffer = new byte[8192]; int read;
-            while ((read = await stream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
-            {
-                if (content.Length + read > limit) throw new IOException("公開情報の容量上限を超えました。");
-                content.Write(buffer, 0, read);
-            }
-            return new(1, original.AbsoluteUri, System.Text.Encoding.UTF8.GetString(content.ToArray()), cache.UtcNow, response.Headers.ETag?.ToString());
+            var content = await BoundedHttpBody.Read(response.Content, limit, token).ConfigureAwait(false)
+                ?? throw new IOException("公開情報の容量上限を超えました。");
+            return new(1, original.AbsoluteUri, System.Text.Encoding.UTF8.GetString(content), cache.UtcNow, response.Headers.ETag?.ToString());
         }
         throw new IOException("公開情報のリダイレクト回数が上限を超えました。");
     }
@@ -68,18 +61,11 @@ internal sealed partial class PublicReleaseClient
     static async Task<bool> IsSecondaryLimit(HttpResponseMessage response, CancellationToken token)
     {
         // 二次制限にはRemaining:0もRetry-Afterも付かない場合がある。本文は小さく制限して判別にだけ使う。
-        if (response.Content.Headers.ContentLength > 16384) return false;
-        await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        using var content = new MemoryStream();
-        var buffer = new byte[4096]; int read;
-        while ((read = await stream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
-        {
-            if (content.Length + read > 16384) return false;
-            content.Write(buffer, 0, read);
-        }
+        var content = await BoundedHttpBody.Read(response.Content, 16384, token).ConfigureAwait(false);
+        if (content == null) return false;
         try
         {
-            using var json = System.Text.Json.JsonDocument.Parse(content.ToArray());
+            using var json = System.Text.Json.JsonDocument.Parse(content);
             return json.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
                 json.RootElement.TryGetProperty("message", out var message) && message.ValueKind == System.Text.Json.JsonValueKind.String &&
                 message.GetString()!.Contains("secondary rate limit", StringComparison.OrdinalIgnoreCase);

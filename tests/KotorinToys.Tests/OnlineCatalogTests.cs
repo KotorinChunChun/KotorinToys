@@ -172,6 +172,16 @@ internal static class OnlineCatalogTests
             check(request.RequestUri == OnlineToolCatalog.Source && request.Headers.CacheControl?.NoCache == true, "取得URLは固定HTTPS・キャッシュ再検証を指定");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
         }))) check((await client.Fetch()).SequenceEqual(bytes), "HTTP取得内容を改変せず検証層へ渡す");
+        var exact = new byte[OnlineToolCatalog.MaximumBytes];
+        exact[^1] = 1;
+        using (var content = new ChunkedContent(exact))
+            check((await BoundedHttpBody.Read(content, exact.Length, default))?.SequenceEqual(exact) == true,
+                "長さ未指定で上限ちょうどの応答を最後のバイトまで保持");
+        using (var content = new ByteArrayContent([1, 2, 3]))
+        {
+            content.Headers.ContentLength = 1;
+            check(await BoundedHttpBody.Read(content, 2, default) == null, "応答の宣言長が実際より小さくても超過を拒否");
+        }
         foreach (var status in new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.Redirect, HttpStatusCode.NotModified })
         {
             int sent = 0;

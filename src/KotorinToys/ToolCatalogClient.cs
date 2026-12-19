@@ -17,17 +17,8 @@ internal sealed class ToolCatalogClient : IDisposable
         using var response = await client.GetAsync(OnlineToolCatalog.Source, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
         // リダイレクト先・認証情報・任意URLをconfigから取り込まない。
         if (response.StatusCode != System.Net.HttpStatusCode.OK) throw new IOException("一覧configの取得に失敗しました：HTTP " + (int)response.StatusCode);
-        if (response.Content.Headers.ContentLength is > OnlineToolCatalog.MaximumBytes) throw new IOException("一覧configの容量上限を超えています。");
-        using var stream = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
-        using var result = new MemoryStream();
-        var buffer = new byte[8192];
-        int count;
-        while ((count = await stream.ReadAsync(buffer, deadline.Token).ConfigureAwait(false)) != 0)
-        {
-            if (result.Length + count > OnlineToolCatalog.MaximumBytes) throw new IOException("一覧configの容量上限を超えています。");
-            result.Write(buffer, 0, count);
-        }
-        return result.ToArray();
+        return await BoundedHttpBody.Read(response.Content, OnlineToolCatalog.MaximumBytes, deadline.Token).ConfigureAwait(false)
+            ?? throw new IOException("一覧configの容量上限を超えています。");
     }
 
     public void Dispose() => client.Dispose();
