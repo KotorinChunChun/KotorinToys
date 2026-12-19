@@ -30,9 +30,7 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
                 return ActionAvailability.Deny("KotorinToys経由のアプリが残っています。先に各アプリの方式を変更してください。");
             if (enabled)
             {
-                var host = new ToolDefinition("host", "KotorinToys", "KotorinToys.exe", "README.md", AppId: "KotorinToys", InstalledExecutable: "KotorinToys.exe");
-                var installed = (installationDetector ?? (t => new InstallationDetector().Detect(t)))(host);
-                if (!allowDevelopment && (installed.State != "導入済み" || !string.Equals(installed.Executable, hostExecutable, StringComparison.OrdinalIgnoreCase)))
+                if (!HostMatchesRegistration())
                     return ActionAvailability.Deny("本体の正式導入先から起動してください。開発用・別配置の本体では自動起動を登録できません。");
                 if (!Exists(hostExecutable)) return ActionAvailability.Deny("本体の起動ファイルが見つかりません。");
             }
@@ -95,8 +93,6 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
     {
         var available = ModeAvailability(tool, mode);
         if (!available.Enabled) throw new IOException(available.Reason);
-        if(mode is not ("none" or "via_kotorintoys" or "direct_task"))throw new IOException("未対応の自動起動方式です。");
-        if(tool.Msix != null && mode == "direct_task")throw new IOException("MSIX版はKotorinToys経由の自動起動を選択してください。");
         var modes=new Dictionary<string,string>(before.StartupModes){[tool.Id]=mode};return before with{StartupModes=modes};
     });
     }
@@ -203,26 +199,43 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
         }
         catch(Exception ex){store.SaveJournal(journal with{Phase="要対応"});return new(false,"復元未確認："+ex.Message);}
     }
-    Dictionary<string,TaskPlan> Plans(HostSettings settings)
+    bool HostMatchesRegistration()
     {
-        var plans=new Dictionary<string,TaskPlan>();var tools=manager.KnownTools().ToDictionary(t=>t.Id);
-        foreach(var pair in settings.StartupModes)
+        var host = new ToolDefinition("host", "KotorinToys", "KotorinToys.exe", "README.md",
+            AppId: "KotorinToys", InstalledExecutable: "KotorinToys.exe");
+        var installed = installationDetector != null ? installationDetector(host) : new InstallationDetector().Detect(host);
+        return allowDevelopment || installed.State == "導入済み" &&
+            string.Equals(installed.Executable, hostExecutable, StringComparison.OrdinalIgnoreCase);
+    }
+
+    Dictionary<string, TaskPlan> Plans(HostSettings settings)
+    {
+        var plans = new Dictionary<string, TaskPlan>();
+        var tools = manager.KnownTools().ToDictionary(t => t.Id);
+        foreach (var (id, mode) in settings.StartupModes)
         {
-            if(!tools.TryGetValue(pair.Key,out var tool))throw new IOException("登録されていない自動起動対象です。");
-            if(pair.Value!="none" && !allowDevelopment && (Detect(tool).State!="導入済み" || !Exists(Detect(tool).Executable)))
-                throw new IOException(tool.Name + "：自動起動には正式導入済みの安定起動先が必要です。インストール状態を確認してください。");
-            if(pair.Value!="direct_task")continue;
-            if(tool.Msix != null)throw new IOException("MSIX版の実行ファイルは直接予約できません。KotorinToys経由を選択してください。");
-            if(!allowDevelopment && Detect(tool).State!="導入済み")throw new IOException(tool.Name + "：直接予約には正式導入済みの安定起動先が必要です。");
-            var executable=allowDevelopment ? manager.Executable(tool) : Detect(tool).Executable!;if(!Exists(executable))throw new IOException(tool.Name + "：起動先がありません。");
-            plans[pair.Key]=new(Name(pair.Key),executable,"--startup --launch-origin direct_task",Path.GetDirectoryName(executable)!,sid,Marker(settings,pair.Key));
+            if (!tools.TryGetValue(id, out var tool)) throw new IOException("登録されていない自動起動対象です。");
+            if (mode == "none") continue;
+
+            // 1回の計画作成中は、同じ照合結果から導入状態と実行先を取り出す。
+            string? registeredPath = null;
+            if (!allowDevelopment)
+            {
+                var installed = Detect(tool);
+                if (installed.State != "導入済み" || !Exists(installed.Executable))
+                    throw new IOException(tool.Name + "：自動起動には正式導入済みの安定起動先が必要です。インストール状態を確認してください。");
+                registeredPath = installed.Executable;
+            }
+            if (mode != "direct_task") continue;
+            if (tool.Msix != null) throw new IOException("MSIX版の実行ファイルは直接予約できません。KotorinToys経由を選択してください。");
+            var executable = registeredPath ?? manager.Executable(tool);
+            if (!Exists(executable)) throw new IOException(tool.Name + "：起動先がありません。");
+            plans[id] = new(Name(id), executable, "--startup --launch-origin direct_task", Path.GetDirectoryName(executable)!, sid, Marker(settings, id));
         }
         if(settings.HostStartup || settings.StartupModes.Values.Contains("via_kotorintoys"))
         {
             if(!Exists(hostExecutable))throw new IOException("本体の起動先がありません。");
-            var hostIdentity=new ToolDefinition("host","KotorinToys","KotorinToys.exe","README.md",AppId:"KotorinToys",InstalledExecutable:"KotorinToys.exe");
-            var installation=(installationDetector ?? (t => new InstallationDetector().Detect(t)))(hostIdentity);
-            if(!allowDevelopment && (installation.State!="導入済み" || !string.Equals(installation.Executable,hostExecutable,StringComparison.OrdinalIgnoreCase)))
+            if (!HostMatchesRegistration())
                 throw new IOException("本体予約には登録済みの正式導入先が必要です。開発用予約はテスト専用です。");
             var arguments="--startup --launch-origin via_kotorintoys --root "+Quote(manager.Root)+" --settings-dir "+Quote(store.DirectoryPath);
             plans["host"]=new(Name("host"),hostExecutable,arguments,Path.GetDirectoryName(hostExecutable)!,sid,Marker(settings,"host"));

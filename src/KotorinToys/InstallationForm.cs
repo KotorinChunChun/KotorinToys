@@ -143,21 +143,23 @@ internal sealed partial class InstallationForm : BrandedForm
         developerPage.Controls.Add(new Label { Text="通常はGitHub Releasesを使用します。ローカル台帳は開発・検証用です。",AutoSize=true });
         developerPage.Controls.Add(published); developerPage.Controls.Add(choose);
         var select = new Button { Name = "selectInstallable", Text = "導入可能な全件を選択", AutoSize = true };
-        select.Click += (_, _) =>
-        {
-            for (int i = 0; i < tools.Length; i++)
-                targets.SetItemChecked(i, InstallAvailability(tools[i], "install").Enabled);
-        };
+        select.Click += (_, _) => SelectAvailable("install");
         installPage.Controls.Add(select);
         Add("選択を一括インストール / 更新", "install",installPage);
         var selectRemoval=new Button {Name="selectUninstallable",Text="削除可能な全件を選択",AutoSize=true};
-        selectRemoval.Click += (_,_)=>{for(int i=0;i<tools.Length;i++)targets.SetItemChecked(i,InstallAvailability(tools[i],"uninstall").Enabled);};
+        selectRemoval.Click += (_, _) => SelectAvailable("uninstall");
         uninstallPage.Controls.Add(selectRemoval); Add("選択を一括アンインストール", "uninstall",uninstallPage);
         var ffmpeg = new Button { Name = "installFfmpeg", Text = "FFmpegを導入 / 修復", AutoSize = true };
         media.Dock=DockStyle.None;media.MaximumSize=new(800,0);ffmpegPage.Controls.Add(media);
         ffmpeg.Click += async (_, _) => await InstallFfmpeg(); ffmpegPage.Controls.Add(ffmpeg);
         operationTabs.SelectedIndex=0;operationTabs.SelectedIndexChanged += (_,_)=>ModeChanged();ModeChanged();
     }
+    void SelectAvailable(string operation)
+    {
+        for (int i = 0; i < tools.Length; i++)
+            targets.SetItemChecked(i, InstallAvailability(tools[i], operation).Enabled);
+    }
+
     void SetRunning(bool value)
     {
         running = value; targets.Enabled = !value && (singleOperation!=null || operationTabs.SelectedIndex is 0 or 1);
@@ -211,6 +213,27 @@ internal sealed partial class InstallationForm : BrandedForm
             uninstallerExists: installed.Uninstaller != null && fileExists(installed.Uninstaller), busy: running || checkingAvailability);
     }
 
+    ActionAvailability BatchAvailability(ToolDefinition[] selected, string operation, bool busy)
+    {
+        if (operationTabs.SelectedIndex != (operation == "install" ? 0 : 1))
+            return ActionAvailability.Deny("操作するタブを先に選択してください。");
+        if (busy) return ActionAvailability.Deny("処理中です。完了するまでお待ちください。");
+        if (selected.Length == 0) return ActionAvailability.Deny("先に対象アプリへチェックを入れてください。");
+        return SelectionAvailability(selected, operation, false);
+    }
+
+    ActionAvailability SelectionAvailability(ToolDefinition[] selected, string operation, bool requireNew)
+    {
+        foreach (var tool in selected)
+        {
+            var rule = requireNew && detectInstallation(tool).State != "未導入"
+                ? ActionAvailability.Deny("導入状態が変わりました。一覧で確認してください。")
+                : InstallAvailability(tool, operation);
+            if (!rule.Enabled) return ActionAvailability.Deny(tool.Name + "：" + rule.Reason);
+        }
+        return ActionAvailability.Allow("チェックしたアプリを順番に処理します。");
+    }
+
     void UpdateAdvancedButtons(int changing = -1, bool newChecked = false)
     {
         if (singleOperation != null) return;
@@ -220,12 +243,7 @@ internal sealed partial class InstallationForm : BrandedForm
         foreach (var (name, operation) in new[] { ("batchInstall", "install"), ("batchUninstall", "uninstall") })
         {
             if (Controls.Find(name, true).SingleOrDefault() is not Button button) continue;
-            var decisions = selected.Select(t => (Tool: t, Rule: InstallAvailability(t, operation))).ToArray();
-            var blocked = decisions.FirstOrDefault(x => !x.Rule.Enabled);
-            bool currentMode=operationTabs.SelectedIndex==(operation=="install"?0:1);
-            ActionHints.Apply(button, !currentMode?ActionAvailability.Deny("操作するタブを先に選択してください。") : busy ? ActionAvailability.Deny("処理中です。完了するまでお待ちください。") : selected.Length == 0 ?
-                ActionAvailability.Deny("先に対象アプリへチェックを入れてください。") : blocked.Tool != null ?
-                ActionAvailability.Deny(blocked.Tool.Name + "：" + blocked.Rule.Reason) : ActionAvailability.Allow("チェックしたアプリを順番に処理します。"), hints);
+            ActionHints.Apply(button, BatchAvailability(selected, operation, busy), hints);
         }
         if (Controls.Find("selectInstallable", true).SingleOrDefault() is Button select)
             ActionHints.Apply(select, busy ? ActionAvailability.Deny("処理中です。") : tools.Any(t => InstallAvailability(t, "install").Enabled) ?
@@ -331,10 +349,9 @@ internal sealed partial class InstallationForm : BrandedForm
         SetRunning(true);
         await RefreshAvailability();
         SetRunning(false);
-        var denied = selected.Select(t => (Tool: t, Rule: startWithoutConfirmation && detectInstallation(t).State != "未導入"
-            ? ActionAvailability.Deny("導入状態が変わりました。一覧で確認してください。")
-            : InstallAvailability(t, singleOperation ?? operation))).FirstOrDefault(x => !x.Rule.Enabled);
-        if (denied.Tool != null) { completion.Text = denied.Tool.Name + "：" + denied.Rule.Reason; return; }
+        // ボタン表示時の判定は流用せず、実行直前の状態で再評価する。
+        var decision = SelectionAvailability(selected, singleOperation ?? operation, startWithoutConfirmation);
+        if (!decision.Enabled) { completion.Text = decision.Reason; return; }
         if (!startWithoutConfirmation)
         {
             string confirmation;

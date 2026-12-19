@@ -21,6 +21,15 @@ internal static class StartupSettingsFormTests
                 new("導入済み","1.0.0",root,tool.Id=="host"?Environment.ProcessPath!:Path.Combine(root,"fixture.exe"));
             var gateway=new StartupTests.FakeGateway();
             var coordinator=new StartupCoordinator(store,gateway,manager,Environment.ProcessPath!,installationDetector:Detect,fileExists:_=>exists);
+            var probes = 0;
+            var isolated = new StartupCoordinator(new HostSettingsStore(Path.Combine(fixtures, "plan-reads")),
+                new StartupTests.FakeGateway(), manager, Environment.ProcessPath!,
+                installationDetector: t => { probes++; return Detect(t); }, fileExists: _ => true);
+            var direct = isolated.SetMode(tools[1], "direct_task").GetAwaiter().GetResult();
+            check(direct.Success && probes == 2, "直接予約は操作可否と登録計画で各1回ずつ導入先を確認");
+            probes = 0;
+            var verified = isolated.State(tools[1]).GetAwaiter().GetResult();
+            check(verified.ActualState == "登録済み" && probes == 1, "予約再照合では前回結果を使い回さず導入先を1回確認");
             using var form=new StartupSettingsForm(store,coordinator,tools);form.CreateControl();Pump(form.Reload());form.PerformLayout();
             var grid=(DataGridView)form.Controls.Find("startupTools",true).Single();
             var mode=(ComboBox)form.Controls.Find("startupMode",true).Single();
