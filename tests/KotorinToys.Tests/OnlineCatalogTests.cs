@@ -29,13 +29,13 @@ internal static class OnlineCatalogTests
         var localIds = ToolCatalog.Load(root).Select(t => t.Id).ToArray();
         var bundledIds = bundled.Select(t => t.Id).ToArray();
         const string transcriptionId = "transcription-server";
-        string[] localOnly = ["agent-tasktray-viewer", "focus-translator", "script-sync"];
+        string[] localOnly = ["agent-tasktray-viewer", "script-sync"];
         string[] bundledOnly = ["talk-recorder", transcriptionId];
-        string[] localDevelopment = ["office-assist", "echo-type"];
+        string[] sharedWithDifferentOrder = ["office-assist", "echo-type", "focus-translator"];
         check(localIds.Except(bundledIds).Order().SequenceEqual(localOnly) &&
             bundledIds.Except(localIds).SequenceEqual(bundledOnly) &&
-            bundledIds.Except(bundledOnly.Concat(localDevelopment)).SequenceEqual(localIds.Except(localOnly.Concat(localDevelopment))) &&
-            localDevelopment.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
+            bundledIds.Except(bundledOnly.Concat(sharedWithDifferentOrder)).SequenceEqual(localIds.Except(localOnly.Concat(sharedWithDifferentOrder))) &&
+            sharedWithDifferentOrder.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
             "共通ツールの順序と開発・配布専用ツールを区別");
         var chuwitch = bundled.Single(t => t.Id == "chuwitch-window");
         check(ToolActionPolicy.InstallEntry(chuwitch).Enabled &&
