@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T01:16:23.6627062+00:00",
+  "generatedAt": "2026-12-20T01:34:41.9035465+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -303,6 +303,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.2.4",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T01:26:08Z",
+          "assets": [
+            {
+              "name": "ChuwitchWindow-0.2.4-setup.exe",
+              "state": "uploaded",
+              "size": 5892601,
+              "digest": "sha256:46e26ccd77f338da072d96768ff261bb20a9b2bc5657e915a2d88cc1503e4050",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.4/ChuwitchWindow-0.2.4-setup.exe"
+            },
+            {
+              "name": "ChuwitchWindow-packages.json",
+              "state": "uploaded",
+              "size": 419,
+              "digest": "sha256:4e1a12949d4c3df5ffa247d9b8073b165a34049fc3ff43376512e5cb98661146",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.4/ChuwitchWindow-packages.json"
+            },
+            {
+              "name": "ChuwitchWindow-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 98,
+              "digest": "sha256:3e91989f38821fd2fe2f00d6cb9325fe297a2b084fb26fa4c49405041e63dad1",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChuwitchWindow/releases/download/v0.2.4/ChuwitchWindow-SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.2.3",
           "draft": false,
           "prerelease": false,
@@ -543,6 +572,56 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.4",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:31:41Z",
+          "assets": [
+            {
+              "name": "EveryDB-0.1.4-setup.exe",
+              "state": "uploaded",
+              "size": 42936864,
+              "digest": "sha256:6d04a884478ae692e06035f7124bcb680b49b1c4b2643de0c3b8c7aef1453c0b",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/EveryDB-0.1.4-setup.exe"
+            },
+            {
+              "name": "EveryDB-packages.json",
+              "state": "uploaded",
+              "size": 910,
+              "digest": "sha256:bdd7d7b7ba5d12b284fe38e5956e267a6b78a661eab20c9635c66091c1adb117",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/EveryDB-packages.json"
+            },
+            {
+              "name": "EveryDB-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 440,
+              "digest": "sha256:d1c76bcf8aa91bd261a475d49a1d134572733aca3b45df3de47c3f7bbb7a5ba6",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/EveryDB-SHA256SUMS.txt"
+            },
+            {
+              "name": "EveryDB-signatures.json",
+              "state": "uploaded",
+              "size": 1029,
+              "digest": "sha256:dc3e1ee2147ca5bed8a32d6f93f3254f966a7d24d4991ab00b43a0e5b966e84f",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/EveryDB-signatures.json"
+            },
+            {
+              "name": "LICENSE.md",
+              "state": "uploaded",
+              "size": 1093,
+              "digest": "sha256:3a718ff5b78b432c75421c53defaf2f054c0d5536797699ce4ee1a579ce8dcb7",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/LICENSE.md"
+            },
+            {
+              "name": "THIRD_PARTY_NOTICES.txt",
+              "state": "uploaded",
+              "size": 3699562,
+              "digest": "sha256:4e8d00f06f4e6adc33c92464e21ae7d3deac94d6a5b46c7ca6356fbe738e4690",
+              "browser_download_url": "https://github.com/KotorinChunChun/EveryDB/releases/download/v0.1.4/THIRD_PARTY_NOTICES.txt"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.3",
           "draft": false,
           "prerelease": true,
@@ -728,6 +807,49 @@
       "name": "FocusTranslator",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.5.10",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T01:24:49Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.10.zip",
+              "state": "uploaded",
+              "size": 20683345,
+              "digest": "sha256:7b3c571738e180ff5e2900055fccffa0545bfd56b7cf10a53a1798b20384ad3c",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.10/focus-translator_v0.5.10.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.10_Setup.exe",
+              "state": "uploaded",
+              "size": 17823992,
+              "digest": "sha256:c8b76f673a0b6c4d53b7f3c5137145cbbf8f871722178827481f16747680b8ad",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.10/focus-translator_v0.5.10_Setup.exe"
+            },
+            {
+              "name": "focus-translator_v0.5.10_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 395,
+              "digest": "sha256:b27e0a532b846166aa0751cceac489734ec26c46d94fda6e546603e9ccfed232",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.10/focus-translator_v0.5.10_SHA256SUMS.txt"
+            },
+            {
+              "name": "FocusTranslator-0.5.10-setup.exe",
+              "state": "uploaded",
+              "size": 20612993,
+              "digest": "sha256:8e6032ccf1910ce7842e0f9da81e29d3af9c35a6e7f04a1cd154c608f014817e",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.10/FocusTranslator-0.5.10-setup.exe"
+            },
+            {
+              "name": "FocusTranslator-packages.json",
+              "state": "uploaded",
+              "size": 448,
+              "digest": "sha256:bbd9b08aac02cbb85edff6599663e0b7440047e26adb2d3e9effc47e83867dd7",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.10/FocusTranslator-packages.json"
+            }
+          ]
+        },
         {
           "tag_name": "v0.5.9",
           "draft": false,
@@ -2244,6 +2366,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.20",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:30:05Z",
+          "assets": [
+            {
+              "name": "OperationRecorder-0.1.20-setup.exe",
+              "state": "uploaded",
+              "size": 102254999,
+              "digest": "sha256:4cba3c08862c67c509a0311c433d2cdf97b75ac5841060088977cafe2ec818a5",
+              "browser_download_url": "https://github.com/KotorinChunChun/OperationRecorder/releases/download/v0.1.20/OperationRecorder-0.1.20-setup.exe"
+            },
+            {
+              "name": "OperationRecorder-packages.json",
+              "state": "uploaded",
+              "size": 433,
+              "digest": "sha256:faeb5a0e91d0e564002240ffd5aabc50e21979b514bffca49954f1ea575f9502",
+              "browser_download_url": "https://github.com/KotorinChunChun/OperationRecorder/releases/download/v0.1.20/OperationRecorder-packages.json"
+            },
+            {
+              "name": "OperationRecorder-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 102,
+              "digest": "sha256:b72e648ec9dda4ae693ca60bb3ff95e7f6cf7350056c67027332b0797e7741c0",
+              "browser_download_url": "https://github.com/KotorinChunChun/OperationRecorder/releases/download/v0.1.20/OperationRecorder-SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.17",
           "draft": false,
           "prerelease": true,
@@ -2366,6 +2517,49 @@
       "name": "PPPaint",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.2.43",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T01:27:00Z",
+          "assets": [
+            {
+              "name": "PPPaint-0.2.43-setup.exe",
+              "state": "uploaded",
+              "size": 81921312,
+              "digest": "sha256:2d3369e2758a5fe6f5b69f13412f9efdd31b04937db15ba4ebf051d2813a5975",
+              "browser_download_url": "https://github.com/KotorinChunChun/PPPaint/releases/download/v0.2.43/PPPaint-0.2.43-setup.exe"
+            },
+            {
+              "name": "PPPaint-packages.json",
+              "state": "uploaded",
+              "size": 433,
+              "digest": "sha256:ab62439d82f6be23139d3fca8fe177e88e8331b0f851c594819a896e4cfce2ac",
+              "browser_download_url": "https://github.com/KotorinChunChun/PPPaint/releases/download/v0.2.43/PPPaint-packages.json"
+            },
+            {
+              "name": "PPPaint-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 378,
+              "digest": "sha256:ad4720de1c27b352858d67ed575f079d0da21bfb69d854c821dc226ad3096851",
+              "browser_download_url": "https://github.com/KotorinChunChun/PPPaint/releases/download/v0.2.43/PPPaint-SHA256SUMS.txt"
+            },
+            {
+              "name": "PPPaint-v0.2.43-win-x64.zip",
+              "state": "uploaded",
+              "size": 99960328,
+              "digest": "sha256:f26c6f5c9087d9d68c47b2953d0c4e1ef8eea098065598c6bf82fb106363b454",
+              "browser_download_url": "https://github.com/KotorinChunChun/PPPaint/releases/download/v0.2.43/PPPaint-v0.2.43-win-x64.zip"
+            },
+            {
+              "name": "PPPaint-v0.2.43-win-x64.zip.sha256",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:c9d0e2515505eef193ed80c6ab9193a76899501564df45716c3cb55ab037318e",
+              "browser_download_url": "https://github.com/KotorinChunChun/PPPaint/releases/download/v0.2.43/PPPaint-v0.2.43-win-x64.zip.sha256"
+            }
+          ]
+        },
         {
           "tag_name": "v0.2.40",
           "draft": false,
@@ -4106,6 +4300,56 @@
       "name": "VoiceMixerMicRouter",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v1.0.35",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:30:19Z",
+          "assets": [
+            {
+              "name": "installation.md",
+              "state": "uploaded",
+              "size": 3279,
+              "digest": "sha256:367699df31cba8b282e9453effa8257de77dfd7301d32b3ce0fafc404b8c2a89",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/installation.md"
+            },
+            {
+              "name": "kotorintoys-integration.md",
+              "state": "uploaded",
+              "size": 3700,
+              "digest": "sha256:3c109b4e28e1dc0e20af3ef8da072db5f016e5aabfa9d9d6d1e5689849608d0d",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/kotorintoys-integration.md"
+            },
+            {
+              "name": "README.md",
+              "state": "uploaded",
+              "size": 4599,
+              "digest": "sha256:a200f7e549745f4edd7d1302a4efd7d29a515ed38856bb871d5f3ffebb7f0548",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/README.md"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 104,
+              "digest": "sha256:4c6e98d81369ccabe79e1ff633847f1955701a595a68c322dec5527690655a36",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/SHA256SUMS.txt"
+            },
+            {
+              "name": "VoiceMixerMicRouter-1.0.35-setup.exe",
+              "state": "uploaded",
+              "size": 38944916,
+              "digest": "sha256:1978cd2520fa361128a3655637104c5a182fe1031a9ee0d1141c306c31143dea",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/VoiceMixerMicRouter-1.0.35-setup.exe"
+            },
+            {
+              "name": "VoiceMixerMicRouter-packages.json",
+              "state": "uploaded",
+              "size": 443,
+              "digest": "sha256:56a85c08cc0edc8a32459e9d53ff602b564bf63260ec2be65c5077c79f12998d",
+              "browser_download_url": "https://github.com/KotorinChunChun/VoiceMixerMicRouter/releases/download/v1.0.35/VoiceMixerMicRouter-packages.json"
+            }
+          ]
+        },
         {
           "tag_name": "v1.0.34",
           "draft": false,
