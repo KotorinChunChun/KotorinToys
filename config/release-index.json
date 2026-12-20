@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T03:32:21.6235240+00:00",
+  "generatedAt": "2026-12-20T03:35:05.2162027+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2098,6 +2098,35 @@
       "name": "LiveTextMarker",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v1.2.0",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T03:34:20Z",
+          "assets": [
+            {
+              "name": "LiveTextMarker-1.2.0-setup.exe",
+              "state": "uploaded",
+              "size": 102441491,
+              "digest": "sha256:26e83ed068b9d325b4e034683ea08cbf01aeca6806fe4accfed9b489c592f9c8",
+              "browser_download_url": "https://github.com/KotorinChunChun/LiveTextMarker/releases/download/v1.2.0/LiveTextMarker-1.2.0-setup.exe"
+            },
+            {
+              "name": "LiveTextMarker-packages.json",
+              "state": "uploaded",
+              "size": 420,
+              "digest": "sha256:b1711f0804b3d5058d4ab6a42cd53282f6471880f7c110135ecb2302f4278eed",
+              "browser_download_url": "https://github.com/KotorinChunChun/LiveTextMarker/releases/download/v1.2.0/LiveTextMarker-packages.json"
+            },
+            {
+              "name": "LiveTextMarker-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 98,
+              "digest": "sha256:950623d4c6e6ba82a47d6c232128e39793606063d281cfbee62f0fa65acac888",
+              "browser_download_url": "https://github.com/KotorinChunChun/LiveTextMarker/releases/download/v1.2.0/LiveTextMarker-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v1.1.0",
           "draft": false,
