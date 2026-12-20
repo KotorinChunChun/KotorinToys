@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T22:09:05.4882798+00:00",
+  "generatedAt": "2026-12-20T00:49:54.3176357+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -42,6 +42,35 @@
       "name": "ChulipVideo-CSharp",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.2.3",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T00:23:56Z",
+          "assets": [
+            {
+              "name": "ChulipVideo-0.2.3-setup.exe",
+              "state": "uploaded",
+              "size": 88371836,
+              "digest": "sha256:ace0bdebca2fcdf8163597588f928ef4bb64f8abd719f875f56cb4815d7db22f",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChulipVideo-CSharp/releases/download/v0.2.3/ChulipVideo-0.2.3-setup.exe"
+            },
+            {
+              "name": "ChulipVideo-packages.json",
+              "state": "uploaded",
+              "size": 407,
+              "digest": "sha256:c1a8977ea1ea40232eefda795396e23bf675bae979e0d6c40883eddd553061fc",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChulipVideo-CSharp/releases/download/v0.2.3/ChulipVideo-packages.json"
+            },
+            {
+              "name": "ChulipVideo-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 95,
+              "digest": "sha256:f44ccb03f87176c2b2ea56464139634a466cae659a47583310c6db9fe62b3595",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChulipVideo-CSharp/releases/download/v0.2.3/ChulipVideo-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.2.1",
           "draft": false,
@@ -376,6 +405,35 @@
       "name": "EchoType",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.1",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T00:37:04Z",
+          "assets": [
+            {
+              "name": "EchoType-0.1.1-setup.exe",
+              "state": "uploaded",
+              "size": 38803024,
+              "digest": "sha256:b3caec436aaeacb1aa413ec87d2519d748e0caa47c596de7e333fba529215705",
+              "browser_download_url": "https://github.com/KotorinChunChun/EchoType/releases/download/v0.1.1/EchoType-0.1.1-setup.exe"
+            },
+            {
+              "name": "EchoType-packages.json",
+              "state": "uploaded",
+              "size": 622,
+              "digest": "sha256:b817e018d20b51342c64c64b4ff14e26f6e3af8d10eb76d0b7c5722cdd032878",
+              "browser_download_url": "https://github.com/KotorinChunChun/EchoType/releases/download/v0.1.1/EchoType-packages.json"
+            },
+            {
+              "name": "EchoType-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 92,
+              "digest": "sha256:81ac128093563b84f888f3c375c55041486105ca773b7dfaa5f61222198108bf",
+              "browser_download_url": "https://github.com/KotorinChunChun/EchoType/releases/download/v0.1.1/EchoType-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.0",
           "draft": false,
@@ -801,6 +859,42 @@
       "name": "HttpSelector",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.0.5.0",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T00:44:17Z",
+          "assets": [
+            {
+              "name": "HttpSelector.appinstaller",
+              "state": "uploaded",
+              "size": 644,
+              "digest": "sha256:6517ebadeaea522bfe35638e3f78e46e64a5932f4a5ffb8e4ab1b6ff09de7176",
+              "browser_download_url": "https://github.com/KotorinChunChun/HttpSelector/releases/download/v0.0.5.0/HttpSelector.appinstaller"
+            },
+            {
+              "name": "HttpSelector.Development.cer",
+              "state": "uploaded",
+              "size": 1032,
+              "digest": "sha256:94d25894f47b3f29385829ff300a011f71118fa8b9790501fa0411ba7b05b100",
+              "browser_download_url": "https://github.com/KotorinChunChun/HttpSelector/releases/download/v0.0.5.0/HttpSelector.Development.cer"
+            },
+            {
+              "name": "HttpSelector_0.0.5.0_x64_dev.msix",
+              "state": "uploaded",
+              "size": 2590953,
+              "digest": "sha256:2808cef1cc9e5920be1548ffb315ecf07f93020000e75ef6fc094c30fcb1adae",
+              "browser_download_url": "https://github.com/KotorinChunChun/HttpSelector/releases/download/v0.0.5.0/HttpSelector_0.0.5.0_x64_dev.msix"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 290,
+              "digest": "sha256:b84367b97dac6004663487086d739782176d9f3d532ac3e8479f8c36182490fa",
+              "browser_download_url": "https://github.com/KotorinChunChun/HttpSelector/releases/download/v0.0.5.0/SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.0.3.10",
           "draft": false,
@@ -1926,6 +2020,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.2.3",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T00:31:22Z",
+          "assets": [
+            {
+              "name": "OfficeAssist-0.2.3-setup.exe",
+              "state": "uploaded",
+              "size": 50284012,
+              "digest": "sha256:e55eb3af9e201fef8b34784749d47a9dc32f0adaa5a6646932ed4dcb23ada3ca",
+              "browser_download_url": "https://github.com/KotorinChunChun/OfficeAssist/releases/download/v0.2.3/OfficeAssist-0.2.3-setup.exe"
+            },
+            {
+              "name": "OfficeAssist-packages.json",
+              "state": "uploaded",
+              "size": 411,
+              "digest": "sha256:10f8c3a6d1b053eec04ec25c26edff77b23fe1a24c21909fa9f86ff397507c1e",
+              "browser_download_url": "https://github.com/KotorinChunChun/OfficeAssist/releases/download/v0.2.3/OfficeAssist-packages.json"
+            },
+            {
+              "name": "OfficeAssist-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:0f676ed0042f052dc3ab7983102d7ce1b515f1b2f573c7d69f73e93bbb5c6555",
+              "browser_download_url": "https://github.com/KotorinChunChun/OfficeAssist/releases/download/v0.2.3/OfficeAssist-SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.2.2",
           "draft": false,
           "prerelease": true,
@@ -2582,6 +2705,49 @@
       "name": "ReadingRepair",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.0.6",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T00:39:34Z",
+          "assets": [
+            {
+              "name": "ReadingRepair-0.0.6-setup.exe",
+              "state": "uploaded",
+              "size": 236186911,
+              "digest": "sha256:ba5308e6a8f8f6508a4ac54c7a149ec68fc6ffa37b7e24c85947e9052630f931",
+              "browser_download_url": "https://github.com/KotorinChunChun/ReadingRepair/releases/download/v0.0.6/ReadingRepair-0.0.6-setup.exe"
+            },
+            {
+              "name": "ReadingRepair-packages.json",
+              "state": "uploaded",
+              "size": 438,
+              "digest": "sha256:205d121334e6588a65741b17011a1a53e77d80da1e859a4e83be47b4f31f324d",
+              "browser_download_url": "https://github.com/KotorinChunChun/ReadingRepair/releases/download/v0.0.6/ReadingRepair-packages.json"
+            },
+            {
+              "name": "ReadingRepair-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 97,
+              "digest": "sha256:f9c5cdc9c86c3e1a8462dd30fe512afd13dfb491f9303651a333ba7a5ca24299",
+              "browser_download_url": "https://github.com/KotorinChunChun/ReadingRepair/releases/download/v0.0.6/ReadingRepair-SHA256SUMS.txt"
+            },
+            {
+              "name": "ReadingRepair-v0.0.6-win-x64.zip",
+              "state": "uploaded",
+              "size": 237711899,
+              "digest": "sha256:cd6488c46faa76a23d25e368993d3784eefc8405a6f67810150be0d8235334a7",
+              "browser_download_url": "https://github.com/KotorinChunChun/ReadingRepair/releases/download/v0.0.6/ReadingRepair-v0.0.6-win-x64.zip"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 100,
+              "digest": "sha256:047fbb98a3919bdca9689eef466632261633d38e107e7b9ac0f2777e35c46b41",
+              "browser_download_url": "https://github.com/KotorinChunChun/ReadingRepair/releases/download/v0.0.6/SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.0.5",
           "draft": false,
