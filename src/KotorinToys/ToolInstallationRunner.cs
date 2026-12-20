@@ -65,7 +65,8 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
                 }
                 cancellation.ThrowIfCancellationRequested();
                 progress?.Report(new(tool.Id, operation, "処理中", "実行中です"));
-                result = await (execute ?? Execute)(tool, operation, path, cancellation);
+                result = execute != null ? await execute(tool, operation, path, cancellation)
+                    : await Execute(tool, operation, path, cancellation, progress);
             }
             catch (OperationCanceledException)
             {
@@ -90,10 +91,13 @@ internal sealed class ToolInstallationRunner(ToolManager manager,
         return path;
     }
 
-    async Task<InstallResult> Execute(ToolDefinition tool, string operation, string? path, CancellationToken cancellation)
+    async Task<InstallResult> Execute(ToolDefinition tool, string operation, string? path, CancellationToken cancellation,
+        IProgress<InstallResult>? progress)
     {
         var adapter = new InstallerAdapter(manager);
-        return (await new InstallationQueue(adapter, new ToolUpdateCoordinator(manager, adapter))
+        var coordinator = new ToolUpdateCoordinator(manager, adapter,
+            phase => progress?.Report(new(tool.Id, operation, "処理中", phase)));
+        return (await new InstallationQueue(adapter, coordinator)
             .Run([tool], operation, path, cancellation: cancellation, newInstallationOnly: newInstallationOnly)).Single();
     }
 }

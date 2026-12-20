@@ -30,6 +30,11 @@ internal sealed partial class Dashboard
         {
             var row = RowFor(i);
             var updateResult = updateResults.GetValueOrDefault(tools[i].Id);
+            var detailCell = row.Cells["detail"];
+            if (FailureAt(i) != null && detailCell is not DataGridViewLinkCell)
+                row.Cells["detail"] = new DataGridViewLinkCell { TrackVisitedState = false };
+            else if (FailureAt(i) == null && detailCell is DataGridViewLinkCell)
+                row.Cells["detail"] = new DataGridViewTextBoxCell();
             row.Cells["startup"].Value = installations[i].State == "未導入" ? "-" : startupSnapshots[i].Text;
             row.Cells["startup"].ToolTipText = startupSnapshots[i].Detail;
             var texts = new[] { states[i].Detail, installations[i].State != "導入済み" ? installations[i].Detail : null,

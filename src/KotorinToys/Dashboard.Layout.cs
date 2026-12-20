@@ -21,7 +21,12 @@ internal sealed partial class Dashboard
         InitializeView();
         grid.SelectionChanged += (_, _) => UpdateActions();
         grid.CurrentCellChanged += (_, _) => UpdateActions();
-        grid.CellMouseClick += (_, e) => { if (e.Button == MouseButtons.Left && e.RowIndex >= 0 && e.ColumnIndex == grid.Columns["detail"]!.Index) OpenSelectedDetailAction(); };
+        grid.CellMouseClick += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left || e.RowIndex < 0 || e.ColumnIndex != grid.Columns["detail"]!.Index) return;
+            SelectOne(e.RowIndex, "detail");
+            OpenSelectedDetailAction();
+        };
         detailMenu.Items.Add("詳細を表示", null, (_, _) => OpenSelectedDetails());
         detailMenu.Opening += (_, e) => e.Cancel = busy || refreshingCatalog || SelectedIndex < 0;
         grid.ContextMenuStrip = detailMenu;
@@ -70,6 +75,10 @@ internal sealed partial class Dashboard
         layout.RowStyles.Add(new(SizeType.AutoSize));
         layout.Controls.Add(viewBar,0,0); layout.Controls.Add(grid, 0, 1); layout.Controls.Add(actions, 0, 2); layout.Controls.Add(hostActions, 0, 3); Controls.Add(layout);
         updateStatusActions.Controls.Add(updateStatus);
+        updateStatus.LinkClicked += (_, _) => OpenJobResults();
+        showResults.Click += (_, _) => OpenJobResults();
+        updateStatusActions.Controls.Add(showResults);
+        layout.SizeChanged += (_, _) => updateStatus.MaximumSize = new(Math.Max(240, layout.ClientSize.Width - 365), 0);
         copyFailureLog.Click += (_, _) => CopySelectedFailureLog();
         updateStatusActions.Controls.Add(copyFailureLog);
         layout.Controls.Add(updateStatusActions, 0, 4);

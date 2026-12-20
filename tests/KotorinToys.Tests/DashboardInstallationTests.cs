@@ -197,7 +197,7 @@ internal static class DashboardInstallationTests
             runUpdates: (targets, _, _, _) =>
             {
                 batches.Add(targets.Select(t => t.Id).ToArray());
-                return Task.FromResult(targets.Select(t => t.Id == tools[0].Id
+                return Task.FromResult(targets.Reverse().Select(t => t.Id == tools[0].Id
                     ? new InstallResult(t.Id, "update", "失敗", "検証用終了コード：7")
                     : new InstallResult(t.Id, "update", "成功", "検証用更新完了")).ToArray());
             });
@@ -226,6 +226,50 @@ internal static class DashboardInstallationTests
             "すべて更新は表示条件に関わらず新しい公開版がある導入済みアプリだけを画面なしで順に処理");
         check(form.Controls.Find("toolUpdateStatus", true).Single().Text.Contains("失敗 1件 / 成功 1件") &&
             grid.Rows[0].Cells["detail"].ToolTipText.Contains("終了コード：7"), "結果件数と個別の失敗理由を一覧に表示");
+        var status = (LinkLabel)form.Controls.Find("toolUpdateStatus", true).Single();
+        var show = (Button)form.Controls.Find("showToolResults", true).Single();
+        check(status.Text.Contains(tools[0].Name) && status.Links.Count > 0 && status.TabStop &&
+            show.Text == "結果を見る" && grid.Rows[0].Cells["detail"] is DataGridViewLinkCell,
+            "失敗したアプリ名とリンク、結果ボタン、詳細列のリンクで結果を案内");
+        bool opened = false, firstFailure = false, successNoRetry = false;
+        using var timer = new System.Windows.Forms.Timer { Interval = 60 };
+        timer.Tick += (_, _) =>
+        {
+            if (Application.OpenForms.OfType<JobResultsForm>().FirstOrDefault() is not { } dialog) return;
+            timer.Stop();
+            try
+            {
+                opened = true;
+                var rows = (DataGridView)dialog.Controls.Find("jobRows", true).Single();
+                var reason = dialog.Controls.Find("jobReason", true).Single();
+                var retry = (Button)dialog.Controls.Find("retryUpdate", true).Single();
+                firstFailure = rows.RowCount == 2 && rows.CurrentRow?.Index == 0 && retry.Visible &&
+                    reason.Text.Contains(tools[0].Name) && reason.Text.Contains("終了コード：7") &&
+                    !dialog.Controls.Find("showJobLog", true).Single().Visible;
+                ((Button)dialog.Controls.Find("copyJobLog", true).Single()).PerformClick();
+                if (Environment.GetEnvironmentVariable("KOTORINTOYS_TEST_RESULTS_IMAGE") is { Length: > 0 } file)
+                {
+                    using var bitmap = new Bitmap(dialog.Width, dialog.Height);
+                    dialog.DrawToBitmap(bitmap, new Rectangle(Point.Empty, dialog.Size));
+                    bitmap.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                rows.CurrentCell = rows.Rows[1].Cells[0];
+                successNoRetry = !retry.Visible && reason.Text.Contains("検証用更新完了");
+                rows.CurrentCell = rows.Rows[0].Cells[0];
+                retry.PerformClick();
+            }
+            finally { dialog.Close(); }
+        };
+        timer.Start();
+        typeof(LinkLabel).GetMethod("OnLinkClicked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(status, [new LinkLabelLinkClickedEventArgs(status.Links[0])]);
+        var timeout = DateTime.UtcNow.AddSeconds(5);
+        while (batches.Count < 3 && DateTime.UtcNow < timeout) { Application.DoEvents(); Thread.Sleep(10); }
+        check(opened && firstFailure && successNoRetry && clipboard?.Contains("検証用終了コード：7") == true,
+            "非表示の失敗をメッセージから開き、失敗を先頭に表示。詳細をコピーでき、成功行には再試行を表示しない");
+        check(batches.Count == 3 && batches[2].SequenceEqual([tools[0].Id]) &&
+            confirmations.Count == 2 && filter.SelectedIndex == 3, "失敗した1件だけ再確認して更新し、絞り込みを保持");
+        clipboard = null;
         filter.SelectedIndex = 0;
         grid.CurrentCell = grid.Rows[0].Cells[0];
         grid.ClearSelection();

@@ -11,15 +11,15 @@ internal sealed class ToolUpdateCoordinator(
     Func<IReadOnlyCollection<ToolDefinition>>? definitions = null,
     Func<ToolDefinition, ToolState, Task<ToolState>>? stopExpected = null,
     Action<ToolDefinition, string, string>? preserveSidecars = null,
-    Func<Task>? wait = null)
+    Func<Task>? wait = null, Action<string>? phase = null)
 {
-    public ToolUpdateCoordinator(ToolManager manager, InstallerAdapter adapter) : this(manager.Installation,
+    public ToolUpdateCoordinator(ToolManager manager, InstallerAdapter adapter, Action<string>? phase = null) : this(manager.Installation,
         tool => manager.StatusForReplacement(tool), tool => manager.Stop(tool),
         (tool, origin) => manager.Start(tool, false, tool.Capabilities?.Contains("silent-start") == true &&
             origin is "via_kotorintoys" or "direct_task" ? origin : "host_manual"),
         (tool, catalog, directory) => adapter.Install(tool, catalog, directory),
         definitions: manager.KnownTools, stopExpected: (tool, state) => manager.StopForReplacement(tool, state),
-        preserveSidecars: ReplacementData.Preserve) { }
+        preserveSidecars: ReplacementData.Preserve, phase: phase) { }
 
     public async Task<InstallResult> Run(ToolDefinition tool, string catalog, bool repair = false, bool updateOnly = false, bool newInstallationOnly = false)
     {
@@ -39,6 +39,7 @@ internal sealed class ToolUpdateCoordinator(
             using var verified = tool.Msix != null ? await MsixPackageVerifier.Open(tool, package,
                 PathSafety.Resolve(Path.GetDirectoryName(Path.GetFullPath(catalog))!, package.File), msixSignature) : null;
             stopped = await StopIfRunning(tool, actual, repair);
+            phase?.Invoke(updateOnly ? "インストール中" : "導入中");
             result = await install(tool, catalog, MsixPolicy.Installed(actual) || repair ? actual.Directory : null);
             if (stopped?.AlternateSource is { } source && result.State == "成功")
                 result = PreserveSettings(tool, source, result);
@@ -84,6 +85,7 @@ internal sealed class ToolUpdateCoordinator(
             throw new IOException("稼働中のTranscriptionServerは、文字起こしサービスの管理画面から更新してください。");
         bool alternate = before.RunningExecutable != null &&
             !string.Equals(before.RunningExecutable, actual.Executable, StringComparison.OrdinalIgnoreCase);
+        phase?.Invoke("終了を待っています");
         var state = stopExpected == null ? await stop(tool) : await stopExpected(tool, before);
         if (state.State == "停止処理中") state = await ToolManager.WaitForUpdateExit(before, () => status(tool), wait);
         if (state.State != "停止中") throw new IOException("終了できなかったため更新していません。" + state.Detail +
@@ -128,6 +130,7 @@ internal sealed class ToolUpdateCoordinator(
                     remaining.Executable == null || !string.Equals(remaining.Executable, stopped.Installation.Executable, StringComparison.OrdinalIgnoreCase))
                     return result with { Detail = result.Detail + " / 元の版と実行ファイルを確認できないため再起動しません。" };
             }
+            phase?.Invoke("再起動中");
             var restored = await restart(tool, stopped.Before.LaunchOrigin);
             if (restored.State != "実行中")
                 result = result with { State = result.State == "成功" ? "要確認" : result.State, Detail = result.Detail + " / 起動状態の復帰を確認できません：" + restored.Detail };

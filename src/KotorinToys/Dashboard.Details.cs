@@ -4,7 +4,7 @@ internal sealed partial class Dashboard
 {
     InstallResult? FailureAt(int index) => index >= 0 &&
         updateResults.TryGetValue(tools[index].Id, out var result) &&
-        result.State is ("失敗" or "未実行" or "要確認") ? result : null;
+        JobResultsForm.Priority(result) < 2 ? result : null;
 
     void UpdateFailureLogAction()
     {
@@ -17,8 +17,13 @@ internal sealed partial class Dashboard
         if (UiClosed) return;
         int index = SelectedIndex;
         if (FailureAt(index) is not { } result) return;
-        var tool = tools[index];
-        string text = $"{WindowTitle.Create()}\r\n{tool.Name}　{JobLabel(result.Operation)} {result.State}\r\n{result.Detail}";
+        if (CopyResultLog(result) && copyFailureLog.Visible)
+            tooltips.Show("失敗ログをコピーしました。", copyFailureLog, 1600);
+    }
+
+    bool CopyResultLog(InstallResult result)
+    {
+        string text = $"{WindowTitle.Create()}\r\n{ResultName(result.Id)}　{JobLabel(result.Operation)} {result.State}\r\n{result.Detail}";
         var log = InstallerDiagnostics.ReadInstallerLog(result, InstallerDiagnostics.DefaultLogRoot);
         if (!string.IsNullOrWhiteSpace(log))
             text += "\r\n\r\nインストーラーログ（末尾64 KiBまで）\r\n" + log;
@@ -26,10 +31,9 @@ internal sealed partial class Dashboard
         catch (System.Runtime.InteropServices.ExternalException)
         {
             notify("クリップボードを使用できません。少し待ってからもう一度コピーしてください。");
-            return;
+            return false;
         }
-        if (copyFailureLog.Visible)
-            tooltips.Show("失敗ログをコピーしました。", copyFailureLog, 1600);
+        return true;
     }
 
     internal void OpenSelectedDetailAction()
@@ -37,6 +41,7 @@ internal sealed partial class Dashboard
         if (busy || refreshingCatalog || IsDisposed) return;
         var index = SelectedIndex;
         if (index < 0) return;
+        if (FailureAt(index) is { } result) { OpenJobResults(result); return; }
         if (RowFor(index).Cells["detail"] is not DataGridViewButtonCell) { OpenSelectedDetails(); return; }
         try { locations.OpenRunning(states[index]); }
         catch (Exception error) when (ToolLocations.LocationError(error)) { notify("配置場所を開けません：" + error.Message); }

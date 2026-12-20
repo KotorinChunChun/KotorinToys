@@ -34,8 +34,19 @@ internal static class ToolUpdateJob
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException) { return null; }
     }
 
+    // 表示用の進捗で終了判定を行わない。書き込みに失敗しても更新や再起動は続ける。
+    sealed class JobProgress(string path) : IProgress<InstallResult>
+    {
+        public void Report(InstallResult value)
+        {
+            if (value.State != "処理中") return;
+            try { SelfUpdateFiles.Write(path, value); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     internal static async Task<InstallResult[]> Start(string root, string settings, IReadOnlyList<ToolDefinition> tools,
-        ReleaseCatalog catalog, CancellationToken cancellation, string operation = "update")
+        ReleaseCatalog catalog, CancellationToken cancellation, string operation = "update", IProgress<InstallResult>? progress = null)
     {
         cancellation.ThrowIfCancellationRequested();
         if (operation is not ("install" or "update")) throw new IOException("未対応のバックグラウンド操作です。");
@@ -51,7 +62,26 @@ internal static class ToolUpdateJob
         start.ArgumentList.Add(settings);
         start.ArgumentList.Add(id);
         using var worker = Process.Start(start) ?? throw new IOException("バックグラウンド処理を開始できません。");
-        await worker.WaitForExitAsync(cancellation);
+        var done = worker.WaitForExitAsync(cancellation);
+        if (progress != null)
+        {
+            var path = PathSafety.Resolve(job, "progress.json");
+            InstallResult? last = null;
+            while (!done.IsCompleted)
+            {
+                await Task.WhenAny(done, Task.Delay(600, cancellation));
+                if (done.IsCompleted || cancellation.IsCancellationRequested) break;
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    var row = SelfUpdateFiles.Read<InstallResult>(path);
+                    if (row is { State: "処理中" } && row != last && tools.Any(t => t.Id == row.Id))
+                        progress.Report(last = row);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+            }
+        }
+        await done;
         return SelfUpdateFiles.Read<ToolUpdateReport>(PathSafety.Resolve(job, "result.json"), MaxReportBytes).Results;
     }
 
@@ -87,7 +117,7 @@ internal static class ToolUpdateJob
 
             var manager = new ToolManager(request.Root, fixedTools: request.Tools);
             results = await new ToolInstallationRunner(manager, newInstallationOnly: operation == "install")
-                .Run(request.Tools, operation, request.Catalog, null);
+                .Run(request.Tools, operation, request.Catalog, null, new JobProgress(PathSafety.Resolve(job, "progress.json")));
         }
         catch (Exception ex)
         {

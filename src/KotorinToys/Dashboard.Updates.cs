@@ -16,11 +16,18 @@ internal sealed partial class Dashboard
             : ActionAvailability.Deny("選択したアプリにアップデートできる公開版がありません。");
     }
 
-    internal async Task UpdateTools(bool all, bool notifyWhenHidden = false)
+    internal async Task UpdateTools(bool all, bool notifyWhenHidden = false, string? retryId = null)
     {
         if (UiClosed) return;
-        var selected = all ? Enumerable.Range(0, tools.Length).ToArray() : SelectedRows();
-        if (!UpdateAvailability(selected, all).Enabled || !TryBeginOperation()) return;
+        var selected = retryId != null ? Enumerable.Range(0, tools.Length).Where(i => tools[i].Id == retryId).ToArray()
+            : all ? Enumerable.Range(0, tools.Length).ToArray() : SelectedRows();
+        if (retryId != null)
+        {
+            if (selected.Length != 1 || BackgroundToolJobBusy || checkingReleases || busy || refreshingCatalog)
+            { notify("現在は再試行できません。処理が終わってからもう一度お試しください。"); return; }
+        }
+        else if (!UpdateAvailability(selected, all).Enabled) return;
+        if (!TryBeginOperation()) return;
         preparingToolUpdates = true;
         SetUpdateStatus("更新を確認しています…");
         try
@@ -30,16 +37,19 @@ internal sealed partial class Dashboard
             if (stateRefresh is { IsCompleted: false } pending) await pending;
             await RefreshStates(true);
             if (UiClosed) return;
-            if (stateError != null) { SetUpdateStatus(stateError); return; }
+            if (stateError != null) { ShowToolJobResults([new("", "update", "失敗", stateError)], "update"); return; }
 
             var targets = new List<ToolDefinition>();
             var results = new List<InstallResult>();
-            bool uncheckedRelease = false;
             foreach (int i in selected)
             {
                 var tool = tools[i];
                 if (!MsixPolicy.Installed(installations[i]) || !ToolActionPolicy.InstallEntry(tool).Enabled) continue;
-                if (!releases[i].Confirmed || releases[i].Package == null) uncheckedRelease = true;
+                if (!releases[i].Confirmed || releases[i].Package == null)
+                {
+                    results.Add(new(tool.Id, "update", "確認不可", ReleaseProblems.Explanation(releases[i])));
+                    continue;
+                }
                 if (!ToolVersionView.Create(installations[i], releases[i]).CanUpdate) continue;
                 var rule = Availability(i, "update", duringOperation: true);
                 operationErrors.Remove(tool.Id);
@@ -49,7 +59,7 @@ internal sealed partial class Dashboard
             }
             if (targets.Count == 0 && results.Count == 0)
             {
-                SetUpdateStatus(uncheckedRelease ? "一部の公開版を確認できません。詳細欄を確認してください。" : "アップデートはありません。");
+                SetUpdateStatus("アップデートはありません。");
                 return;
             }
 
@@ -63,7 +73,8 @@ internal sealed partial class Dashboard
                     {
                         var index = Array.FindIndex(tools, candidate => candidate.Id == tool.Id);
                         var item = catalog.Packages.Single(package => package.Package.Id == tool.Id);
-                        return $"{tool.Name}　{installations[index].Version} → {ReleaseDisplay.Version(item)}";
+                        var resume = states[index].State == "実行中" ? "　（更新後に再起動）" : "";
+                        return $"{tool.Name}　{installations[index].Version} → {ReleaseDisplay.Version(item)}{resume}";
                     });
                     if (!confirmUpdates(string.Join("\n", lines) + "\n\nまとめてアップデートしますか？\nKotorinToysを終了しても処理は続きます。"))
                     {
@@ -73,22 +84,13 @@ internal sealed partial class Dashboard
                     if (UiClosed) return;
                 }
                 SetUpdateStatus($"バックグラウンドで更新中　{targets.Count}件");
-                bool running = true;
-                var progress = new Progress<InstallResult>(result =>
-                {
-                    if (UiClosed || !running || result.State != "処理中") return;
-                    var tool = targets.First(t => t.Id == result.Id);
-                    SetUpdateStatus($"更新中　{tool.Name}（{targets.IndexOf(tool) + 1}/{targets.Count}）");
-                });
-                // 取得・検証からインストーラー実行まで、既存の処理を1アプリずつ使う。
-                try { results.AddRange(await runUpdates(targets, catalog, progress, lifetime.Token)); }
-                finally { running = false; }
+                await RunToolJob("update", targets, catalog, results);
             }
             if (UiClosed) return;
-            ShowToolJobResults(results, "update", uncheckedRelease);
+            ShowToolJobResults(results, "update");
             await RefreshStates(true);
         }
-        catch (Exception ex) { if (!UiClosed) SetUpdateStatus("アップデートを完了できませんでした。" + ex.Message); }
+        catch (Exception ex) { if (!UiClosed) ShowToolJobResults([new("", "update", "失敗", ex.Message)], "update"); }
         finally
         {
             preparingToolUpdates = false;
@@ -96,6 +98,26 @@ internal sealed partial class Dashboard
             EndOperation();
             if (notifyWhenHidden && !UiClosed && !Visible) notify(updateStatus.Text);
         }
+    }
+
+    async Task RunToolJob(string operation, List<ToolDefinition> targets, ReleaseCatalog catalog, List<InstallResult> results)
+    {
+        bool running = true;
+        var progress = new Progress<InstallResult>(result =>
+        {
+            if (UiClosed || !running || result.State != "処理中") return;
+            int index = targets.FindIndex(t => t.Id == result.Id);
+            if (index >= 0)
+                SetUpdateStatus($"{JobLabel(operation)}中　{index + 1}/{targets.Count}　{targets[index].Name}　{result.Detail}");
+        });
+        var run = operation == "install" ? runInstalls : runUpdates;
+        InstallResult[] completed;
+        try { completed = await run(targets, catalog, progress, lifetime.Token); }
+        finally { running = false; }
+        results.AddRange(completed);
+        // 次回の自動確認で、実行前に判明した確認不可・未実行の理由を消さない。
+        if (updateSettings != null && ToolUpdateJob.Latest(updateSettings) is { Finished: true } report &&
+            report.Results.SequenceEqual(completed)) restoredUpdate = report;
     }
 
     void RestoreBackgroundJob()
@@ -107,7 +129,7 @@ internal sealed partial class Dashboard
         if (!interrupted && (report.Id, report.Finished) == (restoredUpdate?.Id, restoredUpdate?.Finished)) return;
         if (interrupted)
         {
-            SetUpdateStatus("バックグラウンドの" + JobLabel(report.Operation) + "が中断されました。導入状態を確認してください。");
+            ShowToolJobResults([new("", report.Operation, "中断", "処理が中断されました。導入版を確認してから再試行してください。")], report.Operation);
             return;
         }
         restoredUpdate = report;
@@ -121,19 +143,45 @@ internal sealed partial class Dashboard
 
     static string JobLabel(string operation) => operation == "install" ? "インストール" : "アップデート";
 
-    void ShowToolJobResults(IReadOnlyList<InstallResult> results, string operation, bool uncheckedRelease = false)
+    string ResultName(string id) => tools.FirstOrDefault(t => t.Id == id)?.Name ?? (string.IsNullOrEmpty(id) ? "全体" : id);
+
+    void ShowToolJobResults(IReadOnlyList<InstallResult> results, string operation)
     {
+        if (results.Count == 0) { SetUpdateStatus("対象のアプリはありません。"); return; }
         foreach (var result in results) updateResults[result.Id] = result;
-        var counts = string.Join(" / ", results.GroupBy(r => r.State).Select(group => $"{group.Key} {group.Count()}件"));
-        var guidance = results.Any(r => r.State is not ("成功" or "スキップ")) || uncheckedRelease ? "　詳細欄を確認してください。" : "";
-        SetUpdateStatus(JobLabel(operation) + "終了　" + counts + guidance);
+        lastResults = results.OrderBy(JobResultsForm.Priority).ToArray();
+        var counts = string.Join(" / ", lastResults.GroupBy(r => r.State).Select(group => $"{group.Key} {group.Count()}件"));
+        var attention = lastResults.Where(r => JobResultsForm.Priority(r) < 2).ToArray();
+        var first = attention.Length == 0 ? "" : "　" + ResultName(attention[0].Id) +
+            (attention.Length > 1 ? $" ほか{attention.Length - 1}件" : "");
+        SetUpdateStatus(JobLabel(operation) + "終了　" + counts + first, true);
     }
 
-    void SetUpdateStatus(string text)
+    void SetUpdateStatus(string text, bool link = false)
     {
         updateStatus.Text = text;
+        updateStatus.LinkArea = new LinkArea(0, link ? -1 : 0);
+        updateStatus.TabStop = link;
+        updateStatus.AccessibleName = link ? text + "。結果を見る" : text;
+        showResults.Text = link ? "結果を見る" : "前回の結果";
+        showResults.Visible = lastResults.Length > 0;
+        tooltips.SetToolTip(updateStatus, link ? "アプリ別の理由と次の操作を表示します。" : text);
+        updateStatus.ForeColor = SystemColors.ControlText;
+        updateStatus.LinkColor = SystemInformation.HighContrast ? SystemColors.HotTrack :
+            lastResults.FirstOrDefault() is { } head && JobResultsForm.Priority(head) < 2 ? Color.Firebrick : Color.DarkGreen;
         updateStatus.Visible = true;
         updateStatusActions.Visible = true;
         UpdateFailureLogAction();
+    }
+
+    async void OpenJobResults(InstallResult? selected = null)
+    {
+        if (UiClosed) return;
+        var rows = selected == null || lastResults.Contains(selected) ? lastResults : [selected];
+        if (rows.Length == 0) return;
+        using var form = new JobResultsForm(JobLabel(rows[0].Operation), rows, ResultName, selected,
+            CopyResultLog, !busy && !refreshingCatalog && !BackgroundToolJobBusy && !checkingReleases);
+        if (form.ShowDialog(this) == DialogResult.Retry && form.RetryId is { } id && !UiClosed)
+            await UpdateTools(false, retryId: id);
     }
 }

@@ -20,7 +20,9 @@ internal sealed partial class Dashboard : BrandedForm
     const string UpdateAllText = "すべてのツールをアップデート";
     readonly Button updateAll = new() { Name = "updateAll", Text = UpdateAllText, AutoSize = true, Enabled = false };
     readonly FlowLayoutPanel updateStatusActions = new() { Name = "updateStatusActions", Dock = DockStyle.Fill, AutoSize = true, Margin = Padding.Empty, Visible = false };
-    readonly Label updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 2, 12, 8) };
+    readonly LinkLabel updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 6, 8, 8) };
+    readonly Button showResults = new() { Name = "showToolResults", Text = "結果を見る", AutoSize = true, Visible = false };
+    InstallResult[] lastResults = [];
     readonly Button copyFailureLog = new() { Name = "copyFailureLog", Text = "失敗ログをコピー", AutoSize = true, Visible = false, Enabled = false };
     readonly Dictionary<string, InstallResult> updateResults = new();
     readonly Button uninstall = new() { Name = "uninstallSelected", Text = "アンインストール", AutoSize = true, Enabled = false };
@@ -32,7 +34,7 @@ internal sealed partial class Dashboard : BrandedForm
     readonly Func<ToolDefinition, ReleasePackage?, CancellationToken, Task<PublicRelease>> releaseCheck;
     readonly Action<string?, ReleaseCatalog?> showInstaller;
     readonly Action<string, string, ReleaseCatalog?> showToolInstaller;
-    readonly Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, CancellationToken, Task<InstallResult[]>> runInstalls;
+    readonly Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>> runInstalls;
     readonly Func<IReadOnlyList<ToolDefinition>, ReleaseCatalog, IProgress<InstallResult>, CancellationToken, Task<InstallResult[]>> runUpdates;
     readonly Func<string, bool> confirmUpdates;
     readonly string? updateSettings;
@@ -105,10 +107,11 @@ internal sealed partial class Dashboard : BrandedForm
         { using var form = new InstallationForm(manager, id, catalog, operation, publications: PublicationSnapshot()); form.ShowDialog(this); });
         var jobSettings = settings?.DirectoryPath ?? HostSettingsStore.DefaultDirectory;
         updateSettings = runUpdates == null && runInstalls == null ? jobSettings : null;
-        this.runUpdates = runUpdates ?? ((targets, catalog, _, token) =>
-            ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token));
-        this.runInstalls = runInstalls ?? ((targets, catalog, token) =>
-            ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token, operation: "install"));
+        this.runUpdates = runUpdates ?? ((targets, catalog, progress, token) =>
+            ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token, progress: progress));
+        this.runInstalls = runInstalls == null
+            ? (targets, catalog, progress, token) => ToolUpdateJob.Start(manager.Root, jobSettings, targets, catalog, token, "install", progress)
+            : (targets, catalog, _, token) => runInstalls(targets, catalog, token);
         this.confirmUpdates = confirmUpdates ?? (message => MessageBox.Show(this, message, WindowTitle.Create("アップデートの確認"),
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         this.detectInstallation = detectInstallation ?? manager.Installation;

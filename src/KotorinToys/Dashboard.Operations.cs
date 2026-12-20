@@ -129,7 +129,7 @@ internal sealed partial class Dashboard
             if (stateRefresh is { IsCompleted: false } pending) await pending;
             await RefreshStates(true);
             if (UiClosed) return;
-            if (stateError != null) { SetUpdateStatus(stateError); return; }
+            if (stateError != null) { ShowToolJobResults([new("", operation, "失敗", stateError)], operation); return; }
 
             // 一覧で1件選んだ場合の既存の更新導線を維持する。
             if (selected.Length == 1 && MsixPolicy.Installed(installations[selected[0]])) operation = "update";
@@ -158,10 +158,7 @@ internal sealed partial class Dashboard
                 handedOff = true;
                 SetUpdateStatus($"バックグラウンドで{JobLabel(operation)}中　{targets.Count}件");
                 EndOperation();
-                var completed = operation == "install"
-                    ? await runInstalls(targets, catalog, lifetime.Token)
-                    : await runUpdates(targets, catalog, new Progress<InstallResult>(), lifetime.Token);
-                results.AddRange(completed);
+                await RunToolJob(operation, targets, catalog, results);
             }
             if (UiClosed) return;
             ShowToolJobResults(results, operation);
@@ -171,7 +168,7 @@ internal sealed partial class Dashboard
         }
         catch (Exception ex)
         {
-            if (!UiClosed) SetUpdateStatus(JobLabel(operation) + "を完了できませんでした：" + ex.Message);
+            if (!UiClosed) ShowToolJobResults([new("", operation, "失敗", ex.Message)], operation);
         }
         finally
         {

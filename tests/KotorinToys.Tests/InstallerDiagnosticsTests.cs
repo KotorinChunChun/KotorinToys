@@ -31,6 +31,23 @@ internal static class InstallerDiagnosticsTests
         var restored = JsonSerializer.Deserialize<InstallResult>(JsonSerializer.Serialize(result, ToolCatalog.Json), ToolCatalog.Json)!;
         check(restored.DiagnosticId != null && InstallerDiagnostics.ReadInstallerLog(restored, logs) == "Error: 導入先の照合を確認できません。",
             "バックグラウンド結果の診断IDを使って今回のインストーラーログを取得する");
+        var beforeDialog = SynchronizationContext.Current;
+        try
+        {
+            using var dialog = new JobResultsForm("インストール", [restored], _ => tool.Name, null, _ => true, true, logs)
+                { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000) };
+            dialog.Show();
+            var log = (Button)dialog.Controls.Find("showJobLog", true).Single();
+            var text = dialog.Controls.Find("jobReason", true).Single();
+            var summary = text.Text;
+            log.PerformClick();
+            check(log.Visible && text.Text == "Error: 導入先の照合を確認できません。" &&
+                !dialog.Controls.Find("retryUpdate", true).Single().Visible, "インストールの結果から該当ログだけを表示");
+            log.PerformClick();
+            check(text.Text == summary && summary.Contains("終了コード：7"), "ログから終了コードと理由に戻れる");
+            dialog.Close();
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(beforeDialog); }
         var legacy = restored with { DiagnosticId = null, Detail = restored.Detail + " / 元の状態へ復帰" };
         check(InstallerDiagnostics.ReadInstallerLog(legacy, logs)?.Contains("導入先の照合") == true,
             "旧版の結果に後続メッセージがあっても既定の診断ログを取得できる");
