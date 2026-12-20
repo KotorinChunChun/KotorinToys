@@ -11,3 +11,9 @@
 作業ツリーの ChuwitchWindow は採用版と異なるため、他アプリの Git リンクを変更せず、採用 SHA から展開した別ルートで実行。PPPaint の不足コミットは指定 SHA で取得。試験 EXE もルート内に配置してパス照合を維持。カタログの件数と対象の識別を修正後、全体回帰 1,509 件、命名規則 23 件、配布スクリプト検査が成功。両リポジトリで今回の差分を区別して登録した。
 
 管理用の配布物で正式検出・無表示起動・同一 PID 表示・正常停止を確認。古い DOTNET_ROOT による保守補助の起動失敗を修正し、上書き導入と新規導入・削除を確認。旧 ZIP の試験設定と架空履歴を保持し、削除前後で本体設定ファイルのハッシュが一致した。実 OS 予約は変更せず、サインイン発火は未検証。実辞書の変更や実サービスへの同期は行っていない。
+
+## 再公開の結果
+
+本体 cde1cf7 と ImeDicSync e8832b8 を main へ反映。既存の数値タグの退避先は archive/v0.1.0-6c4bebb。以前の ZIP だけの Release を取り下げ、[v0.1.0](https://github.com/KotorinChunChun/ImeDicSync/releases/tag/v0.1.0) に5点を登録。子の main と再公開タグで CI が成功し、認証付き再取得でも5点の SHA-256 が一致した。退避タグのみ旧検査の git log が失敗した。
+
+[初回の一覧更新](https://github.com/KotorinChunChun/KotorinToys/actions/runs/50653060764) 自体は成功したが、該当リポジトリは非公開で available が false。--ime-dic-sync-public-check でも匿名取得できず、API の 404 と一致した。実際の配布可否は Actions 全体の成否だけでは判定しない。
