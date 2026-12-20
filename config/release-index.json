@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T13:19:22.5625864+00:00",
+  "generatedAt": "2026-12-20T16:53:45.4482043+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -1421,6 +1421,12 @@
           ]
         }
       ],
+      "withdrawn": []
+    },
+    {
+      "name": "ImeDicSync",
+      "available": false,
+      "releases": [],
       "withdrawn": []
     },
     {
