@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T06:19:33.7049595+00:00",
+  "generatedAt": "2026-12-20T08:43:41.9504523+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -807,6 +807,49 @@
       "name": "FocusTranslator",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.5.11",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T08:42:47Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.11.zip",
+              "state": "uploaded",
+              "size": 20685937,
+              "digest": "sha256:d5bb96a8a4965b593043cbe93e2478e374c5a4ebf4409d622a53b01aaff27f87",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.11/focus-translator_v0.5.11.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.11_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 404,
+              "digest": "sha256:54ab2c944f633f57bda1eb2ab98fbd5612512c885a207d4e895ca78d71ec1746",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.11/focus-translator_v0.5.11_SHA256SUMS.txt"
+            },
+            {
+              "name": "FocusTranslator-0.5.11-setup.exe",
+              "state": "uploaded",
+              "size": 20619841,
+              "digest": "sha256:6066628f24dc654bedb5c438e5d9eacebc47b4bea46e9706c0502ac64770e266",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.11/FocusTranslator-0.5.11-setup.exe"
+            },
+            {
+              "name": "FocusTranslator-packages.json",
+              "state": "uploaded",
+              "size": 448,
+              "digest": "sha256:2bc4d3718e38c841a9055844f6b60eac08d0946a27a5f728aab98af996b814f2",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.11/FocusTranslator-packages.json"
+            },
+            {
+              "name": "FocusTranslator-Standalone-0.5.11-Setup.exe",
+              "state": "uploaded",
+              "size": 17826344,
+              "digest": "sha256:7ba72f3efef76f8ca52b5ae9a9bcd3bdb85b3743f3da9194e8b0531d49949fff",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.11/FocusTranslator-Standalone-0.5.11-Setup.exe"
+            }
+          ]
+        },
         {
           "tag_name": "v0.5.10",
           "draft": false,
