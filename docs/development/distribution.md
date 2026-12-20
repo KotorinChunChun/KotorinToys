@@ -22,6 +22,31 @@ publish-releases.ps1は固定アカウント・採用ソース・台帳・ハッ
 
 旧版の取り下げ後に同じ系列から修正版を公開する場合は、[訂正公開の手順](corrected-releases.md)に従います。
 
+## インストーラーの命名と確認
+
+全管理アプリの通常版、開発版、訂正版に適用します。手動で公開する場合や各アプリ専用のスクリプトを使う場合も同じです。
+
+| 用途 | 公開するファイル名 |
+| --- | --- |
+| 単体専用のEXE | `製品名-Standalone-版-Setup.exe` |
+| KotorinToys管理用の標準EXE | `製品名-版-setup.exe` |
+| 専用形式 | TranscriptionServerは `TranscriptionServer-v版-setup-x64.exe`、MSIXは製品別の既定名を維持 |
+
+製品名は定義の `name` を使います。例は `FocusTranslator-Standalone-0.5.11-Setup.exe` と `FocusTranslator-0.5.11-setup.exe` です。管理用はKotorinToysから導入できることを表します。本体の同梱を意味しません。
+
+1. 共通のインストーラーを手動でも実行できる場合は管理用の名前で1本だけ配布します。別の登録先や導入方式を持つ単体専用版を配る場合に `Standalone` を付けます。ZIP、ランタイム同梱のFull、Liteなどの区分とは独立です。
+2. 署名とハッシュ計算の前に名前を確定し、管理用台帳には管理用だけを登録します。公開済みの旧ファイルは改名・削除しません。
+3. 両方を配布するときは、次の例で実際の公開予定ファイルを検査します。製品名・版・パスを対象に置き換えます。管理用がMSIXなら既存のMSIX検査を実行し、単体EXEだけを `-Standalone` で検査します。
+4. GitHub Releasesの本文とAssetsの表示名に「単体版」「KotorinToys管理用」と実ファイル名を併記し、下書きで名前・署名・容量・SHA-256を照合します。公開後は本体で管理用を取得できることを確認します。
+
+```powershell
+./dev/scripts/test-installer-names.ps1 -Product FocusTranslator -Version 0.5.11 `
+    -Standalone ./release/FocusTranslator-Standalone-0.5.11-Setup.exe `
+    -Managed ./release/FocusTranslator-0.5.11-setup.exe
+```
+
+定義や命名規則を変更したときは、プロジェクトのルートで `./dev/scripts/test-installer-naming-rules.ps1` を実行し、一覧の全製品と訂正版を確認します。
+
 ## GitHub Releasesの本文
 
 本文の構成とコピー用のMarkdownは[リリースノートの共通テンプレート](release-notes-template.md)を使います。

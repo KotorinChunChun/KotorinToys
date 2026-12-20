@@ -8,6 +8,7 @@
 - アプリの更新では、別の指示がなければ、稼働中の対象を正常終了させ、修正版へ切り替えた後に再起動を確認する。設定・履歴を保持し、変更の影響範囲に応じたテストを済ませてから報告する。
 - 公開またはpushを依頼されたら、対象の差分や配布物のセキュリティと機密情報の混入を点検し、未実施の全体テストを完了する。問題があれば修正と再検証を行い、問題がないことを確認してからpushする。
 - 本体と管理対象アプリのGitHub Releases本文は、[リリースノートの共通テンプレート](docs/development/release-notes-template.md)に沿って作成する。
+- 管理対象アプリの単体専用EXEは `製品名-Standalone-版-Setup.exe` とし、KotorinToys管理用は既存の照合名を維持する。個別公開でも[インストーラーの命名と確認](docs/development/distribution.md#インストーラーの命名と確認)に従う。
 - 本体と管理対象アプリの訂正版は[訂正公開の手順](docs/development/corrected-releases.md)に従う。
 - 本体または管理対象アプリのWindows用インストーラーをGitHub Releasesに公開するときは、本文にMicrosoft Edge向けダウンロード手順のリンクを記載する。[配布の手順](docs/development/distribution.md#github-releasesの本文)に従う。
 - push後、対象がこのPCにKotorinToys管理下で正式導入済みなら、設定・履歴を保持して検証済みの版へ差し替える。稼働していた対象の再起動と更新結果を確認してから報告する。

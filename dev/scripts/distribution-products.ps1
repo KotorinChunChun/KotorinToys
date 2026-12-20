@@ -34,6 +34,21 @@ function Test-ToolReleaseVersion([string]$Version) {
     return $parsed.Revision -eq -1 -or ($parsed.Revision -ge 1 -and $parsed.Revision -le 65535)
 }
 
+# 標準の管理用ファイル名は既存の配布台帳と更新クライアントの契約。
+function Get-ToolInstallerName {
+    param(
+        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$Product,
+        [Parameter(Mandatory)][string]$Version,
+        [Parameter(Mandatory)][ValidateSet('Managed','Standalone')][string]$Kind
+    )
+    $msixVersion = $Product -in @('HttpSelector','MdVisualizer') -and $Version -cmatch '^[0-9]+\.[0-9]+\.[0-9]+\.0$'
+    if (-not (Test-ToolReleaseVersion $Version) -and !$msixVersion) { throw "製品版が不正です：$Version" }
+    if ($Kind -eq 'Standalone') { return "$Product-Standalone-$Version-Setup.exe" }
+    if ($Product -in @('HttpSelector','MdVisualizer','ShortcutKeyCounter')) { throw '管理用EXEが定義されていない製品です。' }
+    if ($Product -eq 'TranscriptionServer') { return "TranscriptionServer-v$Version-setup-x64.exe" }
+    return "$Product-$Version-setup.exe"
+}
+
 # EXEのFileVersionを配布台帳と照合する表記にする。4つ目が0なら従来どおり3つの数字。
 function Get-ToolFileVersionText($Info) {
     $text = "$($Info.FileMajorPart).$($Info.FileMinorPart).$($Info.FileBuildPart)"

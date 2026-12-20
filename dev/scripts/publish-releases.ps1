@@ -33,7 +33,7 @@ foreach($name in $Products | Select-Object -Unique){
     if($entries.Count -ne 1){throw "公開前検査：対象が一意ではありません：$name"}
     $entry=$entries[0]; $identity=Get-DistributionProduct $name
     if($entry.id -ne $identity.Id -or $entry.appId -ne $identity.AppId -or -not (Test-ToolReleaseVersion $entry.version) -or
-       $entry.file -ne "$name-$($entry.version)-setup.exe" -or $entry.signature -ne 'unsigned-local-build' -or $entry.sha256 -notmatch '^[a-f0-9]{64}$'){
+       $entry.file -cne (Get-ToolInstallerName -Product $name -Version $entry.version -Kind Managed) -or $entry.signature -ne 'unsigned-local-build' -or $entry.sha256 -notmatch '^[a-f0-9]{64}$'){
         throw '公開前検査：配布製品・版・形式が不正です。'
     }
     $candidate=Join-Path $directory $entry.file
@@ -85,7 +85,7 @@ foreach($name in $Products | Select-Object -Unique){
     $identity=Get-DistributionProduct $name
     $id=$identity.Id
     $appId=$identity.AppId
-    if($package.id -ne $id -or $package.appId -ne $appId -or -not (Test-ToolReleaseVersion $package.version) -or $package.file -ne "$name-$($package.version)-setup.exe" -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
+    if($package.id -ne $id -or $package.appId -ne $appId -or -not (Test-ToolReleaseVersion $package.version) -or $package.file -cne (Get-ToolInstallerName -Product $name -Version $package.version -Kind Managed) -or $package.signature -ne 'unsigned-local-build' -or $package.sha256 -notmatch '^[a-f0-9]{64}$'){throw '配布製品・版・形式が不正です。'}
     $file=Join-Path $directory $package.file
     if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $package.sha256){throw '公開直前のハッシュが一致しません。'}
     $repoPath=if($id -eq 'host'){$projectRoot}else{Join-Path $projectRoot "tools/$($identity.Folder)"}
@@ -105,7 +105,8 @@ foreach($name in $Products | Select-Object -Unique){
     if($name -eq 'KotorinToys'){$notes+=" メイン一覧からインストール・アップデート・条件付き修復・アンインストールを操作できます。理由は詳細セルから確認でき、表示の絞り込みと保存に対応します。一括操作・FFmpeg・配布台帳は用途別タブに分離しています。"}
     if($name -in @('CapchunWindow','ChulipVideo')){$notes+=" FFmpegは同梱しません。公式取得案内 https://ffmpeg.org/download.html を確認し、各アプリの設定で既存のffmpeg.exeを指定してください。"}
     if($name -eq 'CapchunWindow'){$notes+=" 仮想カメラのUnity Captureドライバーは別途必要です。入力記録は画面に映る機密情報やpassword入力を保護する保証ではありません。機密入力を含む録画・操作記録には使用しないでください。"}
-    $releaseAssets = @($file, $shaFile, $manifest)
+    $installerAsset = if ($name -eq 'KotorinToys') { $file } else { "$file#KotorinToys管理用 — $($package.file)" }
+    $releaseAssets = @($installerAsset, $shaFile, $manifest)
     if ($name -eq 'EveryDB') {
         $notes += ' EveryDBはネイティブ実装で、.NETはメンテナンス用にのみ同梱します。WebView2 Runtimeが必要です。本体0.1.5以降で導入・更新・削除に対応します。旧MSI／NSISの登録を自動移行せず、既存DBは保持します。'
         foreach ($license in @('LICENSE.md','licenses/THIRD_PARTY_NOTICES.txt')) {
@@ -120,6 +121,9 @@ foreach($name in $Products | Select-Object -Unique){
         $notes = $target.Notes
         $edge = 'https://github.com/KotorinChunChun/KotorinToys/blob/main/docs/github-release-download-edge.md'
         if (!$notes.Contains($edge)) { $notes += [Environment]::NewLine * 2 + "[Microsoft Edgeでのダウンロード手順（未署名のインストーラーを含む）]($edge)" }
+    }
+    if ($name -ne 'KotorinToys' -and !$notes.Contains($package.file)) {
+        $notes = "KotorinToys管理用：$($package.file)" + [Environment]::NewLine * 2 + $notes
     }
     $title = "$name v$($package.version)"
     if ($target.Prerelease -or $package.version -match '^0\.1\.') { $title += ' (beta)' }

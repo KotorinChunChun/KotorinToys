@@ -43,7 +43,7 @@ foreach($product in $Products | Select-Object -Unique) {
         # 一覧検査だけでは検出できない、実際のInno準備処理と旧アプリの終了応答も検証する。
         & (Join-Path $PSScriptRoot 'test-maintenance-setup.ps1') -PackageDirectory $payload -RunDirectory (Join-Path $output 'host-upgrade-fixture')
     }
-    $filename="$product-$($definition.version)-setup.exe"
+    $filename=Get-ToolInstallerName -Product $product -Version $definition.version -Kind Managed
     $packages += [ordered]@{id=$definition.id;name=$product;version=$definition.version;appId=$definition.appId;file=$filename;sha256=(Get-FileHash -LiteralPath (Join-Path $output $filename) -Algorithm SHA256).Hash.ToLowerInvariant();signature='unsigned-local-build'}
 }
 [ordered]@{schemaVersion=1;distributionStatus='unpublished';packages=$packages} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'packages.json') -Encoding utf8
