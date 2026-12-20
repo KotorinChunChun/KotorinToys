@@ -1,11 +1,40 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T00:57:47.4468953+00:00",
+  "generatedAt": "2026-12-20T01:16:23.6627062+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.3",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:05:36Z",
+          "assets": [
+            {
+              "name": "CapchunWindow-0.1.3-setup.exe",
+              "state": "uploaded",
+              "size": 113043557,
+              "digest": "sha256:43604e9beff6466d32f30e576b26c5b034376df885edd6e60e1fec3f650f3cd3",
+              "browser_download_url": "https://github.com/KotorinChunChun/CapchunScreen/releases/download/v0.1.3/CapchunWindow-0.1.3-setup.exe"
+            },
+            {
+              "name": "CapchunWindow-packages.json",
+              "state": "uploaded",
+              "size": 415,
+              "digest": "sha256:9cd39d835412da4869beccd9f32b1ce206dbd07096ec25965da84aab665bc0e2",
+              "browser_download_url": "https://github.com/KotorinChunChun/CapchunScreen/releases/download/v0.1.3/CapchunWindow-packages.json"
+            },
+            {
+              "name": "CapchunWindow-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 97,
+              "digest": "sha256:a4f023a04aa96140c66eaebbebc334a0a187c2ef6772ac0c7cbcfa07c7fde361",
+              "browser_download_url": "https://github.com/KotorinChunChun/CapchunScreen/releases/download/v0.1.3/CapchunWindow-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.2",
           "draft": false,
@@ -129,6 +158,49 @@
       "name": "ChunapTool",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.4",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:14:59Z",
+          "assets": [
+            {
+              "name": "ChunapTool-0.1.4-setup.exe",
+              "state": "uploaded",
+              "size": 85828149,
+              "digest": "sha256:55c088364edef91a48e725296a58d443dadec125dec64f867ea6ebe04b271108",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChunapTool/releases/download/v0.1.4/ChunapTool-0.1.4-setup.exe"
+            },
+            {
+              "name": "ChunapTool-0.1.4-win-x64.zip",
+              "state": "uploaded",
+              "size": 59119007,
+              "digest": "sha256:0804b0a90f9134d28b9cfea722efdc1d90788e0171d06ce5d59e3f1fc31d163c",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChunapTool/releases/download/v0.1.4/ChunapTool-0.1.4-win-x64.zip"
+            },
+            {
+              "name": "ChunapTool-packages.json",
+              "state": "uploaded",
+              "size": 403,
+              "digest": "sha256:e444723d081f0913d2c0398c549a887ed9171008807046b5811149b889f5b09c",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChunapTool/releases/download/v0.1.4/ChunapTool-packages.json"
+            },
+            {
+              "name": "ChunapTool-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:5882d98c6c75ef1e364652a47546b41e18f69ccdef516e977ff34dd20b10e07b",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChunapTool/releases/download/v0.1.4/ChunapTool-SHA256SUMS.txt"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:127c80e598cc47960464aab2e2c0eeefe9c67a484b6c8738c6ab56e100022041",
+              "browser_download_url": "https://github.com/KotorinChunChun/ChunapTool/releases/download/v0.1.4/SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.3",
           "draft": false,
@@ -3138,6 +3210,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.16",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T00:59:20Z",
+          "assets": [
+            {
+              "name": "SSCapture-0.1.16-setup.exe",
+              "state": "uploaded",
+              "size": 73366172,
+              "digest": "sha256:6ec3e9d29f198abb777209712efe42325e9275f3155c399e81f988bd09fa8b91",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.16/SSCapture-0.1.16-setup.exe"
+            },
+            {
+              "name": "SSCapture-packages.json",
+              "state": "uploaded",
+              "size": 401,
+              "digest": "sha256:31e94af412cfd0d25ceb606713b266d13facc2d6e755348b85b1cf676fa5b048",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.16/SSCapture-packages.json"
+            },
+            {
+              "name": "SSCapture-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:3b369ab5fe54ec4d88df14287baeddce037a59f42712452ffd8c967d742a3974",
+              "browser_download_url": "https://github.com/KotorinChunChun/SSCapture/releases/download/v0.1.16/SSCapture-SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.14",
           "draft": false,
           "prerelease": true,
@@ -3550,6 +3651,35 @@
       "name": "TalkRecorder",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.10",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T01:13:56Z",
+          "assets": [
+            {
+              "name": "TalkRecorder-0.1.10-setup.exe",
+              "state": "uploaded",
+              "size": 44920208,
+              "digest": "sha256:e0767f1f7517aeadaa3eccf5d66559cbe9c2fd797f1e5cfe504b6172b2bc84b1",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.10/TalkRecorder-0.1.10-setup.exe"
+            },
+            {
+              "name": "TalkRecorder-packages.json",
+              "state": "uploaded",
+              "size": 640,
+              "digest": "sha256:5ae55cc5c1843c6a29a42a8d023541461a08aa7bbffc8f3dc5881e0911476ee2",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.10/TalkRecorder-packages.json"
+            },
+            {
+              "name": "TalkRecorder-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 191,
+              "digest": "sha256:099e1c19a9a31d313657ede949666452e05c0f6b95354508dafd8243c39dc6ae",
+              "browser_download_url": "https://github.com/KotorinChunChun/TalkRecorder/releases/download/v0.1.10/TalkRecorder-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.9",
           "draft": false,
