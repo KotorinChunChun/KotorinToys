@@ -796,6 +796,41 @@
       ],
       "runtimes": [],
       "toolRoot": "tools/FocusTranslator"
+    },
+    {
+      "id": "ime-dic-sync",
+      "name": "ImeDicSync",
+      "version": "0.1.0",
+      "summary": "Microsoft IME と Google 日本語入力のユーザー辞書を管理し、PC 内や複数の PC 間で単語を同期します。",
+      "category": "文字入力",
+      "executable": "src/ImeSync/bin/Debug/net10.0-windows/ImeDicSync.exe",
+      "installedExecutable": "ImeDicSync.exe",
+      "appId": "KotorinToys.ImeDicSync",
+      "manual": "README.md",
+      "readme": "README.md",
+      "icon": "src/ImeSync/Assets/ImeSync.ico",
+      "distributionStatus": "published",
+      "repositoryUrl": "https://github.com/KotorinChunChun/ImeDicSync",
+      "supportedEnvironment": "windows11-x64",
+      "investigationStatus": "confirmed",
+      "capabilities": [
+        "status",
+        "show",
+        "stop",
+        "silent-start"
+      ],
+      "runtimes": [
+        {
+          "id": "dotnet-desktop-10-x64",
+          "name": ".NET 10 デスクトップ ランタイム（x64）",
+          "kind": "dotnet-desktop",
+          "major": 10,
+          "optional": false,
+          "feature": "すべての機能",
+          "guide": "https://dotnet.microsoft.com/ja-jp/download/dotnet/10.0"
+        }
+      ],
+      "toolRoot": "tools/ImeDicSync"
     }
   ]
 }

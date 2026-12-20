@@ -74,3 +74,6 @@
 [submodule "tools/RdpManager"]
 	path = tools/RdpManager
 	url = https://github.com/KotorinChunChun/RdpManager.git
+[submodule "tools/ImeDicSync"]
+	path = tools/ImeDicSync
+	url = https://github.com/KotorinChunChun/ImeDicSync.git

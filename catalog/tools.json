@@ -110,6 +110,11 @@
       "id": "rdp-manager",
       "name": "RdpManager",
       "definition": "tools/RdpManager/tool.json"
+    },
+    {
+      "id": "ime-dic-sync",
+      "name": "ImeDicSync",
+      "definition": "tools/ImeDicSync/tool.json"
     }
   ]
 }

@@ -55,6 +55,18 @@ internal static class OnlineCatalogTests
             rdpManager.Runtimes is [{ Kind: "dotnet-desktop", Major: 10, Optional: false }] &&
             rdpManager.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]),
             "RdpManagerの正式導入と管理操作を固定配布元の定義で有効にする");
+        var ime = bundled.Single(t => t.Id == "ime-dic-sync");
+        var localIme = localTools.Single(t => t.Id == ime.Id);
+        check(ime is { AppId: "KotorinToys.ImeDicSync", InstalledExecutable: "ImeDicSync.exe", DistributionStatus: "published" } &&
+            ime.Version == localIme.Version && ime.AppId == localIme.AppId &&
+            ProductIdentity.FromTool(ime)?.Repository == "ImeDicSync" &&
+            ToolInstallationRunner.PackageKind(ime) == "inno" && ToolActionPolicy.InstallEntry(ime).Enabled &&
+            ime.Runtimes is [{ Kind: "dotnet-desktop", Major: 10, Optional: false }] &&
+            ime.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]),
+            "ImeDicSyncの導入先・配布元・管理操作と必須ランタイムを照合");
+        check(File.ReadAllText(Path.Combine(root, "contracts", "ManagementEndpoint.Resilient.cs")).ReplaceLineEndings() ==
+            File.ReadAllText(Path.Combine(root, "tools", "ImeDicSync", "src", "ImeSync", "Integration", "ManagementEndpoint.cs")).ReplaceLineEndings(),
+            "ImeDicSyncの管理窓口が共通契約と一致");
         var transcription = bundled.Single(t => t.Id == transcriptionId);
         check(ToolRepository.Find(transcription)?.AbsoluteUri == "https://github.com/KotorinChunChun/TranscriptionServer" &&
             ToolActionPolicy.InstallEntry(transcription).Enabled &&
