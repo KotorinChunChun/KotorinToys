@@ -17,3 +17,11 @@
 本体 cde1cf7 と ImeDicSync e8832b8 を main へ反映。既存の数値タグの退避先は archive/v0.1.0-6c4bebb。以前の ZIP だけの Release を取り下げ、[v0.1.0](https://github.com/KotorinChunChun/ImeDicSync/releases/tag/v0.1.0) に5点を登録。子の main と再公開タグで CI が成功し、認証付き再取得でも5点の SHA-256 が一致した。退避タグのみ旧検査の git log が失敗した。
 
 [初回の一覧更新](https://github.com/KotorinChunChun/KotorinToys/actions/runs/50653060764) 自体は成功したが、該当リポジトリは非公開で available が false。--ime-dic-sync-public-check でも匿名取得できず、API の 404 と一致した。実際の配布可否は Actions 全体の成否だけでは判定しない。
+
+## 2026-12-21 匿名取得と導入確認
+
+利用者の指定を受け、ImeDicSync の全12コミットと公開対象を再検査した。秘密情報検出は0件。リポジトリを公開に変更し、[公開索引を再生成](https://github.com/KotorinChunChun/KotorinToys/actions/runs/50686118800) した。匿名の Release API は HTTP 200、索引は available が true で v0.1.0 の5点がすべて一致した。
+
+- 本体テストの --ime-dic-sync-public-check で公開一覧と製品別台帳を取得。匿名取得した未署名のセットアップは 7,674,860 バイト、SHA-256 は 7860c8110a385dbaebd93e297aed1f121554b5c309fc4586d8e61baca5a219c0 で、配布候補と一致した。
+- 版別ログ内の専用試験から本体の導入可否判定、実行直前の再照合と InstallerAdapter を使用。専用先へ正式導入した。試験側でパス区切り文字により不一致となったため、正規化した登録先と EXE のハッシュを確認してから同じ配置で再開した。
+- 本体の管理起動、同一 PID での表示、正常終了、削除に成功。試験登録と EXE の残存なし。本体設定のハッシュは不変。管理画面のクリック操作や実サインインの試験は含まない。
