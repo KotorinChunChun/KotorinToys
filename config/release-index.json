@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T02:02:05.2015417+00:00",
+  "generatedAt": "2026-12-20T03:32:21.6235240+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -2712,6 +2712,35 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.5.5",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T02:28:34Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.5.5-setup.exe",
+              "state": "uploaded",
+              "size": 8422340,
+              "digest": "sha256:3fb9581a800ffb9ac08c737bef84334344a4d517127be654add0494934079885",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.5/RdpManager-0.1.5.5-setup.exe"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 407,
+              "digest": "sha256:a77143594fdeb5d2c95ff6d185b4555aabf19df5d03e995077fb6e6b88ce598f",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.5/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:a4afb41cdb5144c820c9f369fa47e672e27b35dec566af4bbc41c5dc88f34dd5",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.5/SHA256SUMS"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.5.4",
           "draft": false,
           "prerelease": true,
@@ -3316,6 +3345,35 @@
       "name": "SmartPaste",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.8",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-20T02:37:59Z",
+          "assets": [
+            {
+              "name": "SmartPaste-0.1.8-setup.exe",
+              "state": "uploaded",
+              "size": 132575587,
+              "digest": "sha256:36e67408cd5cf9f652e7a1e681fc8506b03def4ce92d1448316c3dda23bba188",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.8/SmartPaste-0.1.8-setup.exe"
+            },
+            {
+              "name": "SmartPaste-packages.json",
+              "state": "uploaded",
+              "size": 403,
+              "digest": "sha256:5d66083da56c13f5c639ecc96644a0b6b3654724a21e889832c244c632e2626f",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.8/SmartPaste-packages.json"
+            },
+            {
+              "name": "SmartPaste-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 94,
+              "digest": "sha256:37a90ac9f2a84a3bbe56dc7c044bc40a6d3f25a496988a0071c6c3db8bdef23f",
+              "browser_download_url": "https://github.com/KotorinChunChun/SmartPaste/releases/download/v0.1.8/SmartPaste-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.7",
           "draft": false,
