@@ -15,7 +15,8 @@ internal sealed class ToolUpdateCoordinator(
 {
     public ToolUpdateCoordinator(ToolManager manager, InstallerAdapter adapter) : this(manager.Installation,
         tool => manager.StatusForReplacement(tool), tool => manager.Stop(tool),
-        (tool, origin) => manager.Start(tool, false, origin is "via_kotorintoys" or "direct_task" ? origin : "host_manual"),
+        (tool, origin) => manager.Start(tool, false, tool.Capabilities?.Contains("silent-start") == true &&
+            origin is "via_kotorintoys" or "direct_task" ? origin : "host_manual"),
         (tool, catalog, directory) => adapter.Install(tool, catalog, directory),
         definitions: manager.KnownTools, stopExpected: (tool, state) => manager.StopForReplacement(tool, state),
         preserveSidecars: ReplacementData.Preserve) { }
@@ -85,7 +86,8 @@ internal sealed class ToolUpdateCoordinator(
             !string.Equals(before.RunningExecutable, actual.Executable, StringComparison.OrdinalIgnoreCase);
         var state = stopExpected == null ? await stop(tool) : await stopExpected(tool, before);
         if (state.State == "停止処理中") state = await ToolManager.WaitForUpdateExit(before, () => status(tool), wait);
-        if (state.State != "停止中") throw new IOException("正常停止が未確認のため更新しません：" + state.Detail);
+        if (state.State != "停止中") throw new IOException("終了できなかったため更新していません。" + state.Detail +
+            " 作業を保存してアプリを終了し、もう一度アップデートしてください。");
         return new(before, actual, alternate ? before.RunningExecutable : null);
     }
 
@@ -114,9 +116,9 @@ internal sealed class ToolUpdateCoordinator(
         // データ復元・展開後登録が要確認のMSIXは、自動起動でデータを変更させない。
         if (result.State is "再起動待ち" or "要確認")
             return result with { Detail = result.Detail + " / 導入状態が確定するまで自動起動しません。" };
-        if (updateOnly && tool.Capabilities?.Contains("silent-start") != true)
+        if (updateOnly && tool.Capabilities?.Contains("silent-start") != true && tool.Capabilities?.Contains("start") != true)
             return result with { State = result.State == "成功" ? "要確認" : result.State,
-                Detail = result.Detail + " / このアプリは画面を出さずに起動できません。利用するときに「起動 / 設定を開く」を押してください。" };
+                Detail = result.Detail + " / 自動で再起動できません。アプリを手動で起動してください。" };
         try
         {
             if (result.State != "成功")

@@ -6,6 +6,7 @@ namespace KotorinToys;
 
 internal sealed partial class ToolManager
 {
+    const int BrokenPipeHResult = unchecked((int)0x8007006D); // HRESULT_FROM_WIN32(ERROR_BROKEN_PIPE)
     sealed record ReplacementProcess(int Pid, string Executable, DateTime StartedAtUtc, bool IsAdministrator);
 
     static ReplacementProcess[] ReplacementProcesses(ToolDefinition tool)
@@ -53,7 +54,8 @@ internal sealed partial class ToolManager
                     RunningExecutable: process.Executable, IsAdministrator: true);
             Reply reply;
             try { reply = await Send(tool, "status", process.Pid, cancellation); }
-            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+            catch (Exception ex) when (!cancellation.IsCancellationRequested &&
+                ex is OperationCanceledException or EndOfStreamException or IOException { HResult: BrokenPipeHResult })
             {
                 return new("確認できない", process.Pid, "プロセスは存在しますが管理窓口が応答しません。",
                     RunningExecutable: process.Executable, ProcessStartedAtUtc: process.StartedAtUtc);
@@ -106,7 +108,8 @@ internal sealed partial class ToolManager
         await gate.WaitAsync(cancellation);
         try
         {
-            var current = await StatusForReplacement(tool, cancellation);
+            var current = await ReadyForUpdate(() => StatusForReplacement(tool, cancellation),
+                () => Task.Delay(750, cancellation));
             if (current.State != "実行中" || current.Pid != expected.Pid || current.ProcessStartedAtUtc == null ||
                 current.ProcessStartedAtUtc != expected.ProcessStartedAtUtc ||
                 !string.Equals(current.RunningExecutable, expected.RunningExecutable, StringComparison.OrdinalIgnoreCase))
@@ -115,27 +118,28 @@ internal sealed partial class ToolManager
             if (process.StartTime.ToUniversalTime() != current.ProcessStartedAtUtc ||
                 !string.Equals(process.MainModule?.FileName, current.RunningExecutable, StringComparison.OrdinalIgnoreCase))
                 return new("確認できない", Detail: "終了対象のアプリが変わりました。操作を中止します。");
-            Reply reply;
+            // 要求直後にプロセスが消えても、同じプロセスの終了をハンドルで確認できるようにする。
+            _ = process.SafeHandle;
+            Reply? reply = null;
+            string? lostReply = null;
             try { reply = await Send(tool, "stop", current.Pid, cancellation); }
             catch (Exception error) when (!cancellation.IsCancellationRequested && error is (IOException or JsonException or OperationCanceledException))
             {
-                // 応答が届く前に終了する旧版もある。照合済みの実プロセスの終了を確認し、要求は再送しない。
-                using var grace = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-                grace.CancelAfter(TimeSpan.FromSeconds(3));
-                try { await process.WaitForExitAsync(grace.Token); }
-                catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-                { return current with { State = "確認できない", Detail = "終了応答がなく、プロセスが残っています。更新は開始しません。" + error.Message }; }
-                var final = await StatusAfterExit(tool, current, cancellation);
-                return final.State == "停止中" ? final : final with { State = "確認できない", Detail = "終了後に停止状態を確認できません。" + final.Detail };
+                // 通信を先に閉じてからデータを書き出す製品にも、通常の終了と同じ猶予を与える。
+                lostReply = error.Message;
             }
-            if (reply.Result != "accepted") return current with { Detail = reply.Detail.Length == 0 ? "アプリが正常終了を拒否しました。" : reply.Detail };
+            if (reply != null && reply.Result is not ("accepted" or "completed"))
+                return current with { Detail = string.IsNullOrWhiteSpace(reply.Detail) ? "アプリが正常終了を拒否しました。" : reply.Detail };
             pendingStops[tool.Id] = current.Pid.Value;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
             try { await process.WaitForExitAsync(timeout.Token); }
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-            { return new("停止処理中", current.Pid, "終了要求を受理しましたが、正常終了をまだ確認できません。"); }
-            pendingStops.TryRemove(tool.Id, out _);
+            {
+                return current with { State = "停止処理中", Detail = lostReply == null ?
+                    "終了要求後もプロセスが残っています。" : "終了応答がなく、プロセスが残っています。" + lostReply };
+            }
+            finally { pendingStops.TryRemove(tool.Id, out _); }
             var after = await StatusAfterExit(tool, current, cancellation);
             return after.State == "停止中" ? after : new("確認できない", Detail: "終了後に別のアプリを検出しました。インストールを中止します。" + after.Detail);
         }

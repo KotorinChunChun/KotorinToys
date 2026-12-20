@@ -80,8 +80,11 @@ internal static class ToolUpdateTests
         restarted = new("実行中");
         int previousStarts = starts;
         result = await coordinator.Run(tool with { Capabilities = ["status", "show", "stop", "start"] }, catalog, updateOnly: true);
-        check(result.State == "要確認" && installs == previousInstalls + 1 && starts == previousStarts && result.Detail.Contains("画面を出さずに起動できません"),
-            "画面表示が必須のアプリは更新後に起動せず、利用者へ案内する");
+        check(result.State == "成功" && installs == previousInstalls + 1 && starts == previousStarts + 1,
+            "更新前に起動していた画面表示型のアプリは通常起動で復帰する");
+        result = await coordinator.Run(tool with { Capabilities = ["status", "stop"] }, catalog, updateOnly: true);
+        check(result.State == "要確認" && starts == previousStarts + 1 && result.Detail.Contains("手動で起動"),
+            "起動能力のないアプリには未対応の起動引数を送らない");
 
         var observations = new Queue<ToolState>([new("起動処理中", 42), before, before, new("停止中")]);
         events.Clear();

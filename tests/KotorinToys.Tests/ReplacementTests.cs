@@ -20,8 +20,14 @@ internal static class ReplacementTests
             var stop = request != "status" && JsonDocument.Parse(request).RootElement.GetProperty("command").GetString() == "stop";
             var pid = mode == "spoof" ? Environment.ProcessId + 1 : Environment.ProcessId;
             if (stop && mode == "close-before-reply") return 0;
+            if (stop && mode == "flush-after-disconnect")
+            {
+                server.Disconnect();
+                await Task.Delay(3800);
+                return 0;
+            }
             await writer.WriteLineAsync(JsonSerializer.Serialize(new { pid, ready = true, protocolVersion = 2,
-                result = stop ? mode == "refuse" ? "refused" : "accepted" : "completed", detail = stop && mode == "refuse" ? "テスト用の終了拒否" : "", launchOrigin = "standalone" }));
+                result = stop && mode != "completed" ? mode == "refuse" ? "refused" : "accepted" : "completed", detail = stop && mode == "refuse" ? "テスト用の終了拒否" : "", launchOrigin = "standalone" }));
             if (stop && mode != "refuse") return 0;
         }
     }
@@ -52,7 +58,7 @@ internal static class ReplacementTests
             File.Copy(Path.Combine(AppContext.BaseDirectory, file), Path.Combine(directory, file));
         File.Copy(Path.Combine(AppContext.BaseDirectory, "KotorinToys.Tests.exe"), exe);
         check(File.Exists(exe), "隔離テスト用EXEがある");
-        foreach (var mode in new[] { "good", "close-before-reply", "refuse", "spoof" })
+        foreach (var mode in new[] { "good", "close-before-reply", "flush-after-disconnect", "completed", "refuse", "spoof" })
         {
             var id = "replacement-test-" + Guid.NewGuid().ToString("N");
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
@@ -72,6 +78,51 @@ internal static class ReplacementTests
                 }
                 check(state.State == "実行中" && state.Pid == process.Id && state.RunningExecutable == exe && state.ProcessStartedAtUtc != null,
                     "別配置の実プロセスと管理窓口を照合：" + mode + " / " + state.State + " / " + state.Detail + " / " + state.RunningExecutable);
+                if (mode == "flush-after-disconnect")
+                {
+                    // 台帳だけを既存の模擬製品から借り、通信とプロセスは固有名に限定する。
+                    var product = ToolCatalog.Load(root).Single(t => t.Id == "smart-paste");
+                    var registered = new InstallationState("導入済み", "0.1.3", directory, exe);
+                    Process? next = null;
+                    try
+                    {
+                        var coordinator = new ToolUpdateCoordinator(_ => registered,
+                            _ => manager.StatusForReplacement(isolated), _ => throw new InvalidOperationException(),
+                            async (_, _) =>
+                            {
+                                start.ArgumentList[2] = "good";
+                                next = Process.Start(start)!;
+                                await Task.Delay(800);
+                                return await manager.StatusForReplacement(isolated);
+                            },
+                            (_, _, _) =>
+                            {
+                                check(process.HasExited, "旧プロセスが終了した後だけ更新する");
+                                File.Copy(Path.Combine(AppContext.BaseDirectory, "KotorinToys.Tests.exe"), exe, true);
+                                registered = registered with { Version = "0.1.4" };
+                                return Task.FromResult(new InstallResult(product.Id, "update", "成功", "模擬更新"));
+                            }, stopExpected: (_, expected) => manager.StopForReplacement(isolated, expected));
+                        var result = await coordinator.Run(product, Path.Combine(fixtures, "installer", "packages.json"), updateOnly: true);
+                        check(result.State == "成功" && next is { HasExited: false } && next.Id != process.Id &&
+                            registered.Version == "0.1.4", "通信切断後の保存を待ってEXEを差し替え、別PIDで管理通信が復帰：" + result.Detail);
+                    }
+                    finally
+                    {
+                        if (next != null)
+                        {
+                            using (next)
+                            {
+                                if (!next.HasExited)
+                                {
+                                    var running = await manager.StatusForReplacement(isolated);
+                                    if (running.Pid == next.Id) await manager.StopForReplacement(isolated, running);
+                                }
+                                if (!next.HasExited) { next.Kill(); await next.WaitForExitAsync(); }
+                            }
+                        }
+                    }
+                    continue;
+                }
                 var stopped = await manager.StopForReplacement(isolated, state);
                 if (mode != "refuse")
                     check(stopped.State == "停止中" && process.HasExited, "照合した実プロセスの終了を確認：" + mode + " / " + stopped.Detail);
