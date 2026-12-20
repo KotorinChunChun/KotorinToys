@@ -18,11 +18,32 @@ try
     var identity=ManagedProductDeclaration.Read(product,root);
     var id=identity.Id;
     var operation=Argument(args,"--operation");
-    if(operation is not ("update" or "inspect-update" or "resume-update" or "remove" or "recover"))throw new IOException("未知の操作です。");
+    if(operation is not ("update" or "inspect-update" or "resume-update" or "remove" or "recover" or "startup-status" or "startup-enable" or "startup-disable"))throw new IOException("未知の操作です。");
     var detector=new InstallationDetector();
     var installed=operation is "update" or "inspect-update" or "resume-update" ?detector.UpdateTarget(identity,root):detector.Detect(identity);
     if(installed.State!="導入済み" || installed.Directory==null || !string.Equals(Path.TrimEndingDirectorySeparator(installed.Directory),Path.TrimEndingDirectorySeparator(root),StringComparison.OrdinalIgnoreCase))throw new IOException("導入先の確認に失敗しました。" + installed.Detail);
     var store=new HostSettingsStore(HostSettingsStore.DefaultDirectory);
+    if (operation.StartsWith("startup-", StringComparison.Ordinal))
+    {
+        bool InstalledHere()
+        {
+            var current = detector.Detect(identity);
+            return current.State == "導入済み" && current.Directory != null &&
+                string.Equals(Path.TrimEndingDirectorySeparator(current.Directory),
+                    Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase);
+        }
+        if (identity.Capabilities?.Contains("silent-start") != true || identity.InstalledExecutable != product + ".exe")
+            throw new IOException("共通の自動起動契約を確認できません。");
+        var startup = new StandaloneStartup(store, new TaskSchedulerGateway(), identity,
+            Path.Combine(root, identity.InstalledExecutable), InstalledHere);
+        if (operation != "startup-status")
+        {
+            var changed = startup.SetEnabled(operation == "startup-enable");
+            if (!changed.Success) throw new IOException(changed.Detail);
+        }
+        Console.WriteLine(JsonSerializer.Serialize(startup.State()));
+        return 0;
+    }
     var reservations=new RemovalReservations(store,new TaskSchedulerGateway(),definitions:[identity]);
     if(operation=="recover")
     {

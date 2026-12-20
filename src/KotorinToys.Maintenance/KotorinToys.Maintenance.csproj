@@ -35,6 +35,7 @@
     <Compile Include="../KotorinToys/TranscriptionDistribution.cs" Link="TranscriptionDistribution.cs" />
     <Compile Include="../KotorinToys/MsixInstallation.cs" Link="MsixInstallation.cs" />
     <Compile Include="../KotorinToys/HostSettingsStore.cs" Link="HostSettingsStore.cs" />
+    <Compile Include="../KotorinToys/StandaloneStartup.cs" Link="StandaloneStartup.cs" />
     <Compile Include="../KotorinToys/TaskSchedulerGateway.cs" Link="TaskSchedulerGateway.cs" />
     <Compile Include="../KotorinToys/RemovalReservations.cs" Link="RemovalReservations.cs" />
     <Compile Include="../KotorinToys/ExternalStartupDetector.cs" Link="ExternalStartupDetector.cs" />
