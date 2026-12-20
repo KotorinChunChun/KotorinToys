@@ -26,7 +26,8 @@ internal static class OnlineCatalogTests
         }
         var bytes = File.ReadAllBytes(Path.Combine(root, OnlineToolCatalog.RelativePath));
         var bundled = OnlineToolCatalog.Parse(bytes, root);
-        var localIds = ToolCatalog.Load(root).Select(t => t.Id).ToArray();
+        var localTools = ToolCatalog.Load(root);
+        var localIds = localTools.Select(t => t.Id).ToArray();
         var bundledIds = bundled.Select(t => t.Id).ToArray();
         const string transcriptionId = "transcription-server";
         string[] localOnly = ["agent-tasktray-viewer", "script-sync"];
@@ -38,6 +39,10 @@ internal static class OnlineCatalogTests
             sharedWithDifferentOrder.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
             "共通ツールの順序と開発・配布専用ツールを区別");
         var chuwitch = bundled.Single(t => t.Id == "chuwitch-window");
+        var selected = localTools.Single(t => t.Id == chuwitch.Id);
+        check(chuwitch.Version == selected.Version && chuwitch.AppId == selected.AppId &&
+            chuwitch.InstalledExecutable == selected.InstalledExecutable,
+            "ChuwitchWindowの配布版・製品ID・導入EXEが採用した子の定義と一致する");
         check(ToolActionPolicy.InstallEntry(chuwitch).Enabled &&
             ToolInstallationRunner.PackageKind(chuwitch) == "inno" &&
             ProductIdentity.FromTool(chuwitch)?.Repository == "ChuwitchWindow" &&
