@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T18:22:34.0530298+00:00",
+  "generatedAt": "2026-12-20T22:05:26.0037380+00:00",
   "repositories": [
     {
       "name": "CapchunScreen",
@@ -1425,8 +1425,52 @@
     },
     {
       "name": "ImeDicSync",
-      "available": false,
-      "releases": [],
+      "available": true,
+      "releases": [
+        {
+          "tag_name": "v0.1.0",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T16:53:17Z",
+          "assets": [
+            {
+              "name": "ImeDicSync-0.1.0-setup.exe",
+              "state": "uploaded",
+              "size": 7674860,
+              "digest": "sha256:7860c8110a385dbaebd93e297aed1f121554b5c309fc4586d8e61baca5a219c0",
+              "browser_download_url": "https://github.com/KotorinChunChun/ImeDicSync/releases/download/v0.1.0/ImeDicSync-0.1.0-setup.exe"
+            },
+            {
+              "name": "ImeDicSync-packages.json",
+              "state": "uploaded",
+              "size": 404,
+              "digest": "sha256:b45b078285e3d76eaf903761d1c54eba42fe21b3eab991b7040c8006f7397808",
+              "browser_download_url": "https://github.com/KotorinChunChun/ImeDicSync/releases/download/v0.1.0/ImeDicSync-packages.json"
+            },
+            {
+              "name": "ImeDicSync-v0.1.0-win-x64-lite.zip",
+              "state": "uploaded",
+              "size": 1134659,
+              "digest": "sha256:d460c6ef956bea86a7e99656351847ddaed1b1251e21ddee488fbe4e239a94a7",
+              "browser_download_url": "https://github.com/KotorinChunChun/ImeDicSync/releases/download/v0.1.0/ImeDicSync-v0.1.0-win-x64-lite.zip"
+            },
+            {
+              "name": "ImeDicSync-v0.1.0-win-x64-lite.zip.sha256",
+              "state": "uploaded",
+              "size": 102,
+              "digest": "sha256:4dfb957206f120c1f8daec05a2d2491ac1188e1dbabd22714ad1bc9f9b1a99bb",
+              "browser_download_url": "https://github.com/KotorinChunChun/ImeDicSync/releases/download/v0.1.0/ImeDicSync-v0.1.0-win-x64-lite.zip.sha256"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 397,
+              "digest": "sha256:34334aae5d691fe2a99f2303a5af94e2441be14dc698ad2d2654228f23ab1d1d",
+              "browser_download_url": "https://github.com/KotorinChunChun/ImeDicSync/releases/download/v0.1.0/SHA256SUMS"
+            }
+          ]
+        }
+      ],
       "withdrawn": []
     },
     {
