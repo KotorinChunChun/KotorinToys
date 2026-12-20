@@ -26,7 +26,7 @@ KotorinToysは、作者のKotoriChunが個人で開発したWindowsアプリを�
 | 文書 | [MdVisualizer](https://github.com/KotorinChunChun/MdVisualizer) | Markdownの文書や図表を読み、表示を確認しながら編集する |
 | 学習 | [ShortcutKeyCounter](https://github.com/KotorinChunChun/ShortcutKeyCounter) | よく使うショートカットを把握し、画面共有で押したキーを伝える |
 | デスクトップ整理 | [ChunapTool](https://github.com/KotorinChunChun/ChunapTool) | 指定したウィンドウの位置と大きさを数値で揃える |
-| デスクトップ整理 | [ChuwitchWindow](https://github.com/KotorinChunChun/ChuwitchWindow)（ローカル） | 複数のモニターに開いたウィンドウを移動・整列する |
+| デスクトップ整理 | [ChuwitchWindow](https://github.com/KotorinChunChun/ChuwitchWindow) | 複数のモニターに開いたウィンドウを移動・整列し、トレイから直前の配置に戻す |
 | リモート操作 | [RdpManager](https://github.com/KotorinChunChun/RdpManager) | 複数のリモートデスクトップ接続を一覧・サムネイル・タブで管理する |
 | 配信 | [LiveTextMarker](https://github.com/KotorinChunChun/LiveTextMarker) | 画面共有や配信で、見てほしい文字を下線や強調表示で示す |
 | 配信 | [VoiceMixerMicRouter](https://github.com/KotorinChunChun/VoiceMixerMicRouter) | 配信や通話に送るマイクなどの音声入力を切り替える |
