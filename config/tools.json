@@ -761,7 +761,7 @@
     {
       "id": "transcription-server",
       "name": "TranscriptionServer",
-      "version": "0.1.17",
+      "version": "0.1.25.1",
       "summary": "音声・動画の文字起こしと話者分離を共通APIで提供する",
       "category": "音声、文字起こし",
       "executable": "target/debug/TranscriptionServer.exe",

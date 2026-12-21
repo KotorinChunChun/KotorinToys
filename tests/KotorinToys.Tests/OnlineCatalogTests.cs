@@ -73,17 +73,21 @@ internal static class OnlineCatalogTests
             ToolActionPolicy.InstallEntry(transcription).Enabled &&
             !ToolActionPolicy.Evaluate("start", transcription, new("未導入", null, null, null), new("停止中"), executableExists: true).Enabled,
             "TranscriptionServerは専用インストーラーで導入でき、管理起動は無効");
-        var installer = TranscriptionDistribution.FileName("0.1.18");
-        var url = TranscriptionDistribution.Repository + "/releases/download/v0.1.18/";
         var hash = new string('a', 64);
-        var fixture = "[{\"draft\":false,\"prerelease\":false,\"tag_name\":\"v0.1.18\",\"assets\":[" +
-            $"{{\"name\":\"{installer}\",\"state\":\"uploaded\",\"size\":5,\"digest\":\"sha256:{hash}\",\"browser_download_url\":\"{url}{installer}\"}}]}}]";
-        using (var document = JsonDocument.Parse(fixture))
+        foreach (var releaseVersion in new[] { "0.1.18", "0.1.25.1" })
         {
+            var installer = $"TranscriptionServer-v{releaseVersion}-setup-x64.exe";
+            var url = TranscriptionDistribution.Repository + $"/releases/download/v{releaseVersion}/";
+            using var document = JsonDocument.Parse(JsonSerializer.Serialize(new[] {
+                new { draft = false, prerelease = false, tag_name = "v" + releaseVersion, assets = new[] {
+                    new { name = installer, state = "uploaded", size = 5, digest = "sha256:" + hash, browser_download_url = url + installer }
+                } }
+            }));
             var publication = PublicReleaseMetadata.Select(document.RootElement);
             var candidate = publication.TranscriptionInstaller(transcription, $"{hash}  {installer}\n");
-            check(candidate.Package.File == installer && ReleaseDownloader.Asset(candidate, transcription).AbsoluteUri == url + installer,
-                "TranscriptionServerの固定リリース名と配布URLを照合する");
+            check(candidate.Package.Version == releaseVersion && candidate.Package.File == installer &&
+                ReleaseDownloader.Asset(candidate, transcription).AbsoluteUri == url + installer,
+                $"TranscriptionServer {releaseVersion} の固定リリース名と配布URLを照合する");
             Reject(() => publication.TranscriptionInstaller(transcription, $"{new string('b', 64)}  {installer}\n"),
                 "GitHubのハッシュと不一致のTranscriptionServerセットアップを拒否する");
         }

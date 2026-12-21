@@ -89,7 +89,20 @@ internal static class AgentTasktrayViewerTests
             await hiddenDuplicate.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
             silent.Refresh();
             Check(hiddenDuplicate.ExitCode == 0 && silent.MainWindowHandle == IntPtr.Zero, "hiddenの二重起動も画面を開かない");
-            Check((await manager.Send(tool, "show", silent.Id + 1)).Result == "refused" && (await manager.Send(tool, "stop", silent.Id + 1)).Result == "refused", "誤PIDの画面表示と停止を拒否");
+            foreach (var command in new[] { "show", "stop" })
+            {
+                try
+                {
+                    await manager.Send(tool, command, -1);
+                    throw new IOException($"誤PIDの {command} が送信されました。");
+                }
+                catch (IOException error) when (error.Message == "管理窓口のプロセスが変わりました。操作を中止します。")
+                {
+                    silent.Refresh();
+                    Check(!silent.HasExited && silent.MainWindowHandle == IntPtr.Zero &&
+                        (await manager.Status(tool)).Pid == silent.Id, $"誤PIDの {command} を送信前に拒否し、無表示のまま同じPIDを維持");
+                }
+            }
             Check((await manager.Start(tool, true)).Pid == silent.Id, "本体から既存PIDの設定画面を開く");
             silent.Refresh();
             Check(silent.MainWindowHandle != IntPtr.Zero && silent.MainWindowTitle == $"設定 - AgentTasktrayViewer - ver {tool.Version}", "設定画面の実ハンドルと共通タイトルを確認");
