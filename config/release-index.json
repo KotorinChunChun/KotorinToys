@@ -1,7 +1,72 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T08:54:24.0258099+00:00",
+  "generatedAt": "2026-12-21T13:43:38.2288257+00:00",
   "repositories": [
+    {
+      "name": "AgentTasktrayViewer",
+      "available": true,
+      "releases": [
+        {
+          "tag_name": "v0.0.4",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-21T13:41:29Z",
+          "assets": [
+            {
+              "name": "AgentTasktrayViewer-0.0.4-setup.exe",
+              "state": "uploaded",
+              "size": 42077794,
+              "digest": "sha256:bb522556a656f800c61ac4045a1822efef9b44ce0229b40f714ae0a4c59725a1",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.4/AgentTasktrayViewer-0.0.4-setup.exe"
+            },
+            {
+              "name": "AgentTasktrayViewer-packages.json",
+              "state": "uploaded",
+              "size": 463,
+              "digest": "sha256:f331184ac830d696a51b3a6466ccebabf22a4afcc3d40a1e40415ca777d07c5d",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.4/AgentTasktrayViewer-packages.json"
+            },
+            {
+              "name": "AgentTasktrayViewer-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 103,
+              "digest": "sha256:2db5c3f09d16c2765837e0fdbabdf629ff1d13ed94184390bd964bfee93dc201",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.4/AgentTasktrayViewer-SHA256SUMS.txt"
+            }
+          ]
+        },
+        {
+          "tag_name": "v0.0.3",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-20T01:15:09Z",
+          "assets": [
+            {
+              "name": "AgentTasktrayViewer-0.0.3-setup.exe",
+              "state": "uploaded",
+              "size": 42074352,
+              "digest": "sha256:fb4f7f3683916b1ce5e6b8e66f77b71cf1b4089f03c0fa12a566187914cd0d4b",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.3/AgentTasktrayViewer-0.0.3-setup.exe"
+            },
+            {
+              "name": "AgentTasktrayViewer-packages.json",
+              "state": "uploaded",
+              "size": 440,
+              "digest": "sha256:f1a44b82dd4e781f1395b56591c6d2b342f31827c7db7987947553864837590b",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.3/AgentTasktrayViewer-packages.json"
+            },
+            {
+              "name": "AgentTasktrayViewer-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 103,
+              "digest": "sha256:c68e1ceb98f7dd435840ecbdd78390cba3c95818af8bc02493186660467ba2ff",
+              "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.3/AgentTasktrayViewer-SHA256SUMS.txt"
+            }
+          ]
+        }
+      ],
+      "withdrawn": []
+    },
     {
       "name": "CapchunScreen",
       "available": true,
