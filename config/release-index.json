@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T13:46:59.5986000+00:00",
+  "generatedAt": "2026-12-21T13:48:41.0133191+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -4394,6 +4394,42 @@
       "name": "TranscriptionServer",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.25.1",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-21T13:47:28Z",
+          "assets": [
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 332,
+              "digest": "sha256:9042ce3a3f473d2ad5ec1bbd7d412559899d4e7902ffd2a8c016def557931b3f",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.25.1/SHA256SUMS.txt"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.25.1-setup-x64.exe",
+              "state": "uploaded",
+              "size": 6186384,
+              "digest": "sha256:f019acae38aca2d2083a0ff4a208225d3584e5f45c6257a87d335a463d4e44cd",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.25.1/TranscriptionServer-v0.1.25.1-setup-x64.exe"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.25.1-source.zip",
+              "state": "uploaded",
+              "size": 454251,
+              "digest": "sha256:07f478fd644c164e6cda963445b18192c3f71bdcc4333fed84cd4032e6205df1",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.25.1/TranscriptionServer-v0.1.25.1-source.zip"
+            },
+            {
+              "name": "TranscriptionServer-v0.1.25.1-windows-x64.zip",
+              "state": "uploaded",
+              "size": 5706154,
+              "digest": "sha256:85c246fd6e3e49178f8c9886eb3137a0935c3dc07ac011b23667bb4d8d5f95da",
+              "browser_download_url": "https://github.com/KotorinChunChun/TranscriptionServer/releases/download/v0.1.25.1/TranscriptionServer-v0.1.25.1-windows-x64.zip"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.24",
           "draft": false,
