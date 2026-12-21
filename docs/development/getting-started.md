@@ -20,10 +20,10 @@ git submodule update --init --recursive -- `
   tools/LiveTextMarker tools/SmartPaste tools/SSCapture tools/ShortcutKeyCounter `
   tools/CapchunScreen tools/ChulipVideo tools/ChunapTool tools/HttpSelector `
   tools/EveryDB tools/VoiceMixerMicRouter tools/VoiceMixerSpkRouter `
-  tools/OperationRecorder tools/ScriptSync
+  tools/OperationRecorder tools/ScriptSync tools/AgentTasktrayViewer
 ```
 
-取得先の正本は[.gitmodules](../../.gitmodules)です。AgentTasktrayViewerには取得元URLが未設定のため上のコマンドへ含めていません。全体ビルドやローカル開発一覧を使う場合は、提供された独立ソースを`tools/AgentTasktrayViewer`へ準備してください。公開URLを推測して登録しません。未登録アプリは自動取得しません。
+取得先は[.gitmodules](../../.gitmodules)で確認できます。上の例は一部のアプリを取得します。全体の回帰試験には、登録済みの全サブモジュールを採用コミットで用意してください。
 
 公開先で採用コミットを取得できない場合は、そのコミットの公開状況を確認します。別実装や別リポジトリへの置換で回避しません。公開先は [CapchunScreenのGitHubリポジトリ](https://github.com/KotorinChunChun/CapchunScreen) とChulipVideo-CSharpです。
 

@@ -15,7 +15,7 @@ internal static class RepositoryButtonTests
             ["reading-repair"] = "ReadingRepair", ["chuwitch-window"] = "ChuwitchWindow", ["pppaint"] = "PPPaint",
             ["script-sync"] = "ScriptSync", ["office-assist"] = "OfficeAssist",
             ["focus-translator"] = "FocusTranslator", ["echo-type"] = "EchoType", ["rdp-manager"] = "RdpManager",
-            ["ime-dic-sync"] = "ImeDicSync"
+            ["ime-dic-sync"] = "ImeDicSync", ["agent-tasktray-viewer"] = "AgentTasktrayViewer"
         };
         int opened = 0; Uri? requested = null;
         using var form = new Dashboard(root, openRepository: uri => { opened++; requested = uri; }, notify: _ => { });

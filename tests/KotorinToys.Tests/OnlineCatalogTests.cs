@@ -30,7 +30,7 @@ internal static class OnlineCatalogTests
         var localIds = localTools.Select(t => t.Id).ToArray();
         var bundledIds = bundled.Select(t => t.Id).ToArray();
         const string transcriptionId = "transcription-server";
-        string[] localOnly = ["agent-tasktray-viewer", "script-sync"];
+        string[] localOnly = ["script-sync"];
         string[] bundledOnly = ["talk-recorder", transcriptionId];
         string[] sharedWithDifferentOrder = ["office-assist", "echo-type", "focus-translator"];
         check(localIds.Except(bundledIds).Order().SequenceEqual(localOnly) &&
@@ -38,6 +38,7 @@ internal static class OnlineCatalogTests
             bundledIds.Except(bundledOnly.Concat(sharedWithDifferentOrder)).SequenceEqual(localIds.Except(localOnly.Concat(sharedWithDifferentOrder))) &&
             sharedWithDifferentOrder.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
             "共通ツールの順序と開発・配布専用ツールを区別");
+        AgentTasktrayViewerTests.Registration(root, check);
         var chuwitch = bundled.Single(t => t.Id == "chuwitch-window");
         var selected = localTools.Single(t => t.Id == chuwitch.Id);
         check(chuwitch.Version == selected.Version && chuwitch.AppId == selected.AppId &&

@@ -36,6 +36,10 @@ internal static class Program
             if (args.Length == 3 && args[0] == "--replacement-fixture") return ReplacementTests.Serve(args[1], args[2]).GetAwaiter().GetResult();
             if (args is ["--ime-dic-sync-public-check"])
                 return ImeDicSyncAcceptance.Online(KotorinToys.Program.FindRoot()).GetAwaiter().GetResult();
+            if (args is ["--agent-tasktray-viewer-public-check"])
+                return AgentTasktrayViewerTests.Online(KotorinToys.Program.FindRoot()).GetAwaiter().GetResult();
+            if (args is ["--agent-tasktray-viewer-ipc"])
+                return AgentTasktrayViewerTests.Integration().GetAwaiter().GetResult();
             if (args is ["--ime-dic-sync-installed-check", var install])
                 return ImeDicSyncAcceptance.Installed(KotorinToys.Program.FindRoot(), install).GetAwaiter().GetResult();
             if (args.Length == 3 && args[0] == "--operation-recorder-installer-acceptance") return OperationRecorderReleaseAcceptance.Lifecycle(KotorinToys.Program.FindRoot(),args[1],args[2]).GetAwaiter().GetResult();
@@ -445,9 +449,9 @@ internal static class Program
         Check(tools.Length == 23 && tools.Any(tool => tool.Id == "ime-dic-sync") && tools.Any(tool => tool.Id == "chuwitch-window") &&
             tools.Any(tool => tool.Id == "pppaint" && PppaintDistribution.Supports(tool)),
             "schema 2でPPPaintの手動起動用定義を含む23ツールを解決する");
-        Check(tools.Count(t => t.DistributionStatus == "published") == 17, "ローカル定義から公開対応17ツールを解決する");
+        Check(tools.Count(t => t.DistributionStatus == "published") == 18, "ローカル定義から公開対応18ツールを解決する");
         Check(tools.Where(t => t.DistributionStatus == "unpublished").Select(t => t.Id).SequenceEqual(
-            ["shortcut-key-counter", "http-selector", "operation-recorder", "script-sync", "agent-tasktray-viewer", "echo-type"]),
+            ["shortcut-key-counter", "http-selector", "operation-recorder", "script-sync", "echo-type"]),
             "ローカル一覧の未公開定義を区別");
         Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
             "追加ランタイム不要のツールと他ツールの依存情報を保持");

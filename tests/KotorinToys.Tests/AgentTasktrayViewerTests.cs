@@ -8,15 +8,38 @@ internal static class AgentTasktrayViewerTests
     {
         var tool = ToolCatalog.Load(root).Single(t => t.Id == "agent-tasktray-viewer");
         var online = OnlineToolCatalog.Parse(File.ReadAllBytes(Path.Combine(root, "config", "tools.json")), root).Single(t => t.Id == tool.Id);
-        check(tool is { Name: "AgentTasktrayViewer", Version: "0.0.1", AppId: "KotorinToys.AgentTasktrayViewer", DistributionStatus: "unpublished" }, "独立した未公開ツールとして登録");
+        check(tool is { Name: "AgentTasktrayViewer", InstalledExecutable: "AgentTasktrayViewer.exe", AppId: "KotorinToys.AgentTasktrayViewer", DistributionStatus: "published" }, "管理用セットアップで導入できる製品として登録");
         check(JsonSerializer.Serialize(tool with { ToolRoot = tool.ToolRoot.Replace('\\', '/') }, ToolCatalog.Json) == JsonSerializer.Serialize(online, ToolCatalog.Json), "ローカル・配信用定義が一致");
         var child = new ToolManager(root).DevelopmentRoot(tool);
-        check(child == Path.Combine(root, "tools", "AgentTasktrayViewer") && File.Exists(Path.Combine(child, ".git")), "独立Gitのサブモジュールへ解決");
+        check(child == Path.Combine(root, "tools", "AgentTasktrayViewer") && File.Exists(Path.Combine(child, "tool.json")), "採用した子の定義へ解決");
         check(new[] { tool.Manual, tool.Readme, tool.Shortcuts }.All(p => File.Exists(PathSafety.Resolve(child, p))), "利用説明とショートカット定義が実在");
         check(tool.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]), "常駐ツールの共通管理能力を宣言");
         check(tool.Runtimes!.Any(r => r.Kind == "dotnet-desktop" && r.Major == 10), ".NET 10 Desktopの依存を宣言");
-        check(ToolRepository.Find(tool) == null && ProductIdentity.FromTool(tool) == null, "公開URLやInno導入方式を推測しない");
-        check(!ToolActionPolicy.Evaluate("install", tool, new("未導入", null, null, null), new("停止中")).Enabled, "未公開製品のインストールを許可しない");
+        check(ToolRepository.Find(online)?.AbsoluteUri == "https://github.com/KotorinChunChun/AgentTasktrayViewer" &&
+            ProductIdentity.FromTool(online)?.Repository == tool.Name && ToolInstallationRunner.PackageKind(online) == "inno",
+            "公開先と管理用インストーラーの対象を照合");
+        check(ToolActionPolicy.InstallEntry(online).Enabled, "未導入時に配布情報の確認を開始できる");
+    }
+
+    public static async Task<int> Online(string root)
+    {
+        using var source = new ToolCatalogClient();
+        var tool = OnlineToolCatalog.Parse(await source.Fetch(), root).Single(t => t.Id == "agent-tasktray-viewer");
+        var local = ToolCatalog.Load(root).Single(t => t.Id == tool.Id);
+        if (tool.Version != local.Version || tool.AppId != local.AppId || tool.InstalledExecutable != local.InstalledExecutable ||
+            ProductIdentity.FromTool(tool)?.Repository != "AgentTasktrayViewer" || !ToolActionPolicy.InstallEntry(tool).Enabled)
+            throw new IOException("公開一覧の製品・配布元・導入条件が採用定義と一致しません。");
+        var output = Path.Combine(root, "dev/history/v0.1.28/logs", "viewer-public-" + Guid.NewGuid().ToString("N"));
+        using var client = new PublicReleaseClient(cache: new PublicReleaseCache(Path.Combine(output, "cache")));
+        var release = await client.Check(tool, null);
+        if (!release.Confirmed || release.Package is not { PublishedAt: not null } package ||
+            !ToolVersion.IsRelease(package.Package.Version) || Version.Parse(package.Package.Version) < Version.Parse(tool.Version))
+            throw new IOException("公開台帳の照合に失敗しました。" + release.Detail);
+        using var downloader = new ReleaseDownloader();
+        var catalog = await downloader.Prepare(new(1, [package]), [tool], output, new Progress<string>(Console.WriteLine));
+        if (!File.Exists(catalog)) throw new IOException("公開セットアップの照合に失敗しました。");
+        Console.WriteLine($"PASS: {tool.Name} {package.Package.Version} 公開一覧・台帳・セットアップの照合 {catalog}");
+        return 0;
     }
 
     public static async Task<int> Integration()
@@ -24,7 +47,7 @@ internal static class AgentTasktrayViewerTests
         var root = KotorinToys.Program.FindRoot();
         var manager = new ToolManager(root);
         var tool = manager.Load().Single(t => t.Id == "agent-tasktray-viewer");
-        var directory = Path.Combine(root, "dev", "history", "v0.1.11", "logs", "agent-tasktray-viewer-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(root, "dev", "history", "v0.1.28", "logs", "agent-tasktray-viewer-" + Guid.NewGuid().ToString("N"));
         var owned = new List<Process>();
         int count = 0;
         void Check(bool value, string message)
@@ -69,7 +92,7 @@ internal static class AgentTasktrayViewerTests
             Check((await manager.Send(tool, "show", silent.Id + 1)).Result == "refused" && (await manager.Send(tool, "stop", silent.Id + 1)).Result == "refused", "誤PIDの画面表示と停止を拒否");
             Check((await manager.Start(tool, true)).Pid == silent.Id, "本体から既存PIDの設定画面を開く");
             silent.Refresh();
-            Check(silent.MainWindowHandle != IntPtr.Zero && silent.MainWindowTitle == "設定 - AgentTasktrayViewer - ver 0.0.1", "設定画面の実ハンドルと共通タイトルを確認");
+            Check(silent.MainWindowHandle != IntPtr.Zero && silent.MainWindowTitle == $"設定 - AgentTasktrayViewer - ver {tool.Version}", "設定画面の実ハンドルと共通タイトルを確認");
             var duplicate = Launch();
             await duplicate.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
             Check(duplicate.ExitCode == 0 && (await manager.Status(tool)).Pid == silent.Id, "通常の二重起動も既存PIDを維持");
@@ -81,7 +104,7 @@ internal static class AgentTasktrayViewerTests
             var manual = Launch("--launch-origin", "standalone");
             Check((await Ready(manual)).LaunchOrigin == "standalone", "通常の単体起動経路を確認");
             manual.Refresh();
-            Check(manual.MainWindowHandle != IntPtr.Zero && manual.MainWindowTitle == "設定 - AgentTasktrayViewer - ver 0.0.1", "通常起動は設定画面を表示");
+            Check(manual.MainWindowHandle != IntPtr.Zero && manual.MainWindowTitle == $"設定 - AgentTasktrayViewer - ver {tool.Version}", "通常起動は設定画面を表示");
             Check((await manager.Stop(tool)).State == "停止中", "再起動した試験プロセスも正常停止");
             await manual.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
             Check(manual.ExitCode == 0 && !File.Exists(Path.Combine(directory, "app.log")), "再起動・終了後にクラッシュなし");
