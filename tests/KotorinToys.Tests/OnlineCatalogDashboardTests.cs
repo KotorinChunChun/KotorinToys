@@ -34,6 +34,8 @@ internal static class OnlineCatalogDashboardTests
         var grid = (DataGridView)form.Controls.Find("toolTable", true).Single();
         var selectedActions = form.Controls.Find("selectedActions", true).Single();
         var hostActions = form.Controls.Find("hostActions", true).Single();
+        check(grid.Rows.Cast<DataGridViewRow>().Count(row => row.Cells["tool"].Value?.ToString() == "LanCamera") == 1,
+            "同梱一覧の管理画面に LanCamera を一行だけ表示");
         grid.CurrentCell = grid.Rows[1].Cells[0];
         var updating = form.RefreshAll(); var duplicate = form.RefreshAll();
         check(ReferenceEquals(updating, duplicate) && requests == 1, "全体更新を集約してconfigを一度だけ取得");

@@ -77,3 +77,6 @@
 [submodule "tools/ImeDicSync"]
 	path = tools/ImeDicSync
 	url = https://github.com/KotorinChunChun/ImeDicSync.git
+[submodule "tools/LanCamera"]
+	path = tools/LanCamera
+	url = https://github.com/KotorinChunChun/LanCamera.git

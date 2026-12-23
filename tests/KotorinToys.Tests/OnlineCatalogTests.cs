@@ -39,6 +39,7 @@ internal static class OnlineCatalogTests
             sharedWithDifferentOrder.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
             "共通ツールの順序と開発・配布専用ツールを区別");
         AgentTasktrayViewerTests.Registration(root, check);
+        LanCameraTests.Registration(root, check);
         var chuwitch = bundled.Single(t => t.Id == "chuwitch-window");
         var selected = localTools.Single(t => t.Id == chuwitch.Id);
         check(chuwitch.Version == selected.Version && chuwitch.AppId == selected.AppId &&

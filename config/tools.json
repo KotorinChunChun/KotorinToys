@@ -871,6 +871,45 @@
         }
       ],
       "toolRoot": "tools/ImeDicSync"
+    },
+    {
+      "id": "lan-camera",
+      "name": "LanCamera",
+      "version": "0.1.1",
+      "summary": "LAN 内の PC やスマホのカメラ映像を切り替え、合成して会議アプリに出力します。",
+      "category": "撮影、配信",
+      "executable": "src/LanCamera.App/bin/Release/net10.0-windows10.0.19041.0/LanCamera.exe",
+      "installedExecutable": "LanCamera.exe",
+      "appId": "KotorinToys.LanCamera",
+      "manual": "README.md",
+      "readme": "README.md",
+      "distributionStatus": "published",
+      "repositoryUrl": "https://github.com/KotorinChunChun/LanCamera",
+      "supportedEnvironment": "windows11-x64",
+      "investigationStatus": "confirmed",
+      "capabilities": [
+        "status",
+        "show",
+        "stop",
+        "silent-start"
+      ],
+      "runtimes": [
+        {
+          "id": "lan-camera-media",
+          "name": "LanCamera.Media.dll",
+          "kind": "file",
+          "path": "LanCamera.Media.dll",
+          "feature": "映像処理"
+        },
+        {
+          "id": "lan-camera-virtual-camera",
+          "name": "LanCamera.VirtualCamera.dll",
+          "kind": "file",
+          "path": "LanCamera.VirtualCamera.dll",
+          "feature": "仮想カメラ出力"
+        }
+      ],
+      "toolRoot": "tools/LanCamera"
     }
   ]
 }

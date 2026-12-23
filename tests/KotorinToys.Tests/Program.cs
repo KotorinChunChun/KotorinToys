@@ -40,6 +40,12 @@ internal static class Program
                 return AgentTasktrayViewerTests.Online(KotorinToys.Program.FindRoot()).GetAwaiter().GetResult();
             if (args is ["--agent-tasktray-viewer-ipc"])
                 return AgentTasktrayViewerTests.Integration().GetAwaiter().GetResult();
+            if (args is ["--lan-camera-ipc"])
+                return LanCameraTests.Integration().GetAwaiter().GetResult();
+            if (args is ["--lan-camera-package", var lanCameraCatalog])
+                return LanCameraTests.Package(lanCameraCatalog).GetAwaiter().GetResult();
+            if (args is ["--lan-camera-public-check"])
+                return LanCameraTests.Online().GetAwaiter().GetResult();
             if (args is ["--ime-dic-sync-installed-check", var install])
                 return ImeDicSyncAcceptance.Installed(KotorinToys.Program.FindRoot(), install).GetAwaiter().GetResult();
             if (args.Length == 3 && args[0] == "--operation-recorder-installer-acceptance") return OperationRecorderReleaseAcceptance.Lifecycle(KotorinToys.Program.FindRoot(),args[1],args[2]).GetAwaiter().GetResult();
@@ -446,17 +452,17 @@ internal static class Program
     static void CatalogTests()
     {
         var tools = ToolCatalog.Load(root);
-        Check(tools.Length == 23 && tools.Any(tool => tool.Id == "ime-dic-sync") && tools.Any(tool => tool.Id == "chuwitch-window") &&
+        Check(tools.Length == 24 && tools.Any(tool => tool.Id == "lan-camera") && tools.Any(tool => tool.Id == "ime-dic-sync") && tools.Any(tool => tool.Id == "chuwitch-window") &&
             tools.Any(tool => tool.Id == "pppaint" && PppaintDistribution.Supports(tool)),
-            "schema 2でPPPaintの手動起動用定義を含む23ツールを解決する");
-        Check(tools.Count(t => t.DistributionStatus == "published") == 18, "ローカル定義から公開対応18ツールを解決する");
+            "schema 2でLanCameraとPPPaintの手動起動用定義を含む一覧を解決する");
+        Check(tools.Count(t => t.DistributionStatus == "published") == 19, "ローカル定義から公開対応19ツールを解決する");
         Check(tools.Where(t => t.DistributionStatus == "unpublished").Select(t => t.Id).SequenceEqual(
             ["shortcut-key-counter", "http-selector", "operation-recorder", "script-sync", "echo-type"]),
             "ローカル一覧の未公開定義を区別");
         Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
             "追加ランタイム不要のツールと他ツールの依存情報を保持");
         Check(tools.All(t => t.Capabilities?.Contains(t.Id is "md-visualizer" or "chuwitch-window" or "pppaint" ? "start" : "silent-start") == true &&
-            t.SupportedEnvironment == "windows11-x64"), "23ツールの確認済み能力と環境");
+            t.SupportedEnvironment == "windows11-x64"), "全ツールの確認済み能力と環境");
         var httpSelector = tools.Single(t => t.Id == "http-selector");
         Check(httpSelector is { AppId: "KotorinToys.HttpSelector", DistributionStatus: "unpublished" } &&
             Version.TryParse(httpSelector.Version, out var httpVersion) && httpVersion.Revision >= 0, "HttpSelectorの4成分版・固定製品識別・配布状態を保持");

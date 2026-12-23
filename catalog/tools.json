@@ -115,6 +115,11 @@
       "id": "ime-dic-sync",
       "name": "ImeDicSync",
       "definition": "tools/ImeDicSync/tool.json"
+    },
+    {
+      "id": "lan-camera",
+      "name": "LanCamera",
+      "definition": "tools/LanCamera/tool.json"
     }
   ]
 }
