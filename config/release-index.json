@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T17:04:43.1019284+00:00",
+  "generatedAt": "2026-12-24T17:12:39.1548884+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -61,6 +61,42 @@
               "size": 103,
               "digest": "sha256:c68e1ceb98f7dd435840ecbdd78390cba3c95818af8bc02493186660467ba2ff",
               "browser_download_url": "https://github.com/KotorinChunChun/AgentTasktrayViewer/releases/download/v0.0.3/AgentTasktrayViewer-SHA256SUMS.txt"
+            }
+          ]
+        }
+      ],
+      "withdrawn": []
+    },
+    {
+      "name": "AutoBackup",
+      "available": true,
+      "releases": [
+        {
+          "tag_name": "v1.2.7",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-24T17:11:10Z",
+          "assets": [
+            {
+              "name": "AutoBackup-1.2.7-setup.exe",
+              "state": "uploaded",
+              "size": 41077287,
+              "digest": "sha256:9b387811860a1205fe8308ca46c8260ee027bb6892a8f555c6ea9bc52e65566b",
+              "browser_download_url": "https://github.com/KotorinChunChun/AutoBackup/releases/download/v1.2.7/AutoBackup-1.2.7-setup.exe"
+            },
+            {
+              "name": "AutoBackup-packages.json",
+              "state": "uploaded",
+              "size": 403,
+              "digest": "sha256:faa34b5be6c74fdb1246557c58cb2e0b3e37367730a3b89e12d9f012dc13adb2",
+              "browser_download_url": "https://github.com/KotorinChunChun/AutoBackup/releases/download/v1.2.7/AutoBackup-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 186,
+              "digest": "sha256:60c63824abdae6ab8a7861806e26e3c27e86484aef5835b842816bba8e61cd5d",
+              "browser_download_url": "https://github.com/KotorinChunChun/AutoBackup/releases/download/v1.2.7/SHA256SUMS"
             }
           ]
         }
