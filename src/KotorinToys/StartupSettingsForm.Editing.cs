@@ -21,7 +21,7 @@ internal sealed partial class StartupSettingsForm
     void InitializeEditing()
     {
         hostStartup.Name="hostStartup"; showDashboard.Name="showDashboardAtLogon";
-        grid.SelectionChanged += (_, _) => UpdateSelection();
+        grid.SelectionChanged += (_, _) => { if (!refreshing) UpdateSelection(); };
         startupMode.SelectedIndexChanged += (_, _) =>
         {
             if (syncingMode) return;
@@ -43,23 +43,27 @@ internal sealed partial class StartupSettingsForm
 
     string SavedMode(ToolDefinition tool) => saved.StartupModes.GetValueOrDefault(tool.Id, "none");
     string? SelectedMode => (startupMode.SelectedItem as ModeChoice)?.Id;
-    ToolDefinition[] ChangedTools(string mode) => selection.Where(tool => SavedMode(tool) != mode).ToArray();
+    ToolDefinition[] ChangedTools(string mode) => selection.Where(tool => SavedMode(tool) != mode ||
+        mode == "none" && saved.OwnedTasks.ContainsKey(tool.Id)).ToArray();
 
     void UpdateSelection()
     {
-        var selected = grid.SelectedRows.Cast<DataGridViewRow>().OrderBy(row => row.Index).Select(row => tools[row.Index]).ToArray();
+        var selected = grid.SelectedRows.Cast<DataGridViewRow>().OrderBy(row => row.Index).Select(row => (ToolDefinition)row.Tag!).ToArray();
         if (!selection.SequenceEqual(selected)) requestedMode = null;
         selection = selected;
         var modes = selected.Select(SavedMode).Distinct().ToArray();
-        var common = modes.Length == 1 ? ModeChoices.SingleOrDefault(choice => choice.Id == modes[0]) : null;
-        var placeholder = new ModeChoice(null, selected.Length == 0 ? "ツールを選択" : "方式が混在（選択してください）");
+        var choices = ModeChoices.Where(choice => choice.Id == "none" ||
+            selected.All(tool => coordinator.ModeAvailability(tool, choice.Id!).Enabled)).ToArray();
+        var common = modes.Length == 1 ? choices.SingleOrDefault(choice => choice.Id == modes[0]) : null;
+        var placeholder = new ModeChoice(null, selected.Length == 0 ? "ツールを選択" :
+            choices.Length == 1 ? "解除のみ可能" : modes.Length == 1 ? "方式を選択" : "方式が混在（選択してください）");
         syncingMode = true;
         try
         {
             startupMode.Items.Clear();
             if (common == null) startupMode.Items.Add(placeholder);
-            startupMode.Items.AddRange(ModeChoices);
-            startupMode.SelectedItem = ModeChoices.SingleOrDefault(choice => choice.Id == requestedMode) ?? common ?? placeholder;
+            startupMode.Items.AddRange(choices);
+            startupMode.SelectedItem = choices.SingleOrDefault(choice => choice.Id == requestedMode) ?? common ?? placeholder;
             selectionCount.Text = $"選択 {selected.Length} 件";
         }
         finally { syncingMode = false; }
@@ -79,18 +83,27 @@ internal sealed partial class StartupSettingsForm
             var next=store.Load();
             bool hostDraft=loaded && hostStartup.Checked!=saved.HostStartup;
             bool showDraft=loaded && showDashboard.Checked!=saved.ShowDashboardAtLogon;
-            var states=await Task.WhenAll(tools.Select(coordinator.State));if(IsDisposed)return;
-            var external=await Task.WhenAll(tools.Select(coordinator.ExternalReservations));if(IsDisposed)return;
+            // 一覧外の未導入製品はタスクや外部登録も走査しない。既存予約の解除経路は残す。
+            var visible=tools.Where(t => next.StartupModes.GetValueOrDefault(t.Id,"none")!="none" ||
+                next.OwnedTasks.ContainsKey(t.Id) || coordinator.ModeAvailability(t,"via_kotorintoys").Enabled ||
+                coordinator.ModeAvailability(t,"direct_task").Enabled).ToArray();
+            var states=await Task.WhenAll(visible.Select(coordinator.State));if(IsDisposed)return;
+            var external=await Task.WhenAll(visible.Select(coordinator.ExternalReservations));if(IsDisposed)return;
             if(!hostDraft)hostStartup.Checked=next.HostStartup;
             if(!showDraft)showDashboard.Checked=next.ShowDashboardAtLogon;
             saved=next;loadError=null;
-            for(int i=0;i<tools.Length;i++)
+            var selectedIds=selection.Select(t=>t.Id).ToHashSet();
+            grid.Rows.Clear();
+            for(int i=0;i<visible.Length;i++)
             {
-                var tool=tools[i];
+                var tool=visible[i];
+                grid.Rows.Add(tool.Name);
+                grid.Rows[i].Tag=tool;
                 var cell=grid.Rows[i].Cells["mode"];
                 cell.Value=ModeChoices.SingleOrDefault(choice => choice.Id == SavedMode(tool))?.Label ?? "要確認";
                 var availability=coordinator.ModeAvailability(tool,"via_kotorintoys");
-                var explanation=availability.Enabled ? "" : availability.Reason;
+                var explanation=availability.Enabled ? "" : coordinator.ModeAvailability(tool,"direct_task").Enabled
+                    ? availability.Reason : "解除のみ可能。"+availability.Reason;
                 grid.Rows[i].Cells["availability"].Value=explanation;cell.ToolTipText=ColumnHelp("mode")+"\n"+explanation;
                 grid.Rows[i].Cells["actual"].Value=states[i].ActualState+"："+states[i].Detail;
                 grid.Rows[i].Cells["actual"].ToolTipText=ColumnHelp("actual")+"\n"+states[i].Detail;
@@ -98,6 +111,12 @@ internal sealed partial class StartupSettingsForm
                 grid.Rows[i].Cells["external"].ToolTipText=ColumnHelp("external")+"\n"+string.Join(Environment.NewLine,external[i].Select(e=>e.State+"："+e.Detail));
                 grid.Rows[i].Cells["tool"].ToolTipText=ColumnHelp("tool");
                 grid.Rows[i].Cells["availability"].ToolTipText=explanation;
+            }
+            if(loaded)
+            {
+                grid.ClearSelection();
+                foreach(DataGridViewRow row in grid.Rows)
+                    row.Selected=selectedIds.Contains(((ToolDefinition)row.Tag!).Id);
             }
             loaded=true;
         }

@@ -33,7 +33,6 @@ internal sealed partial class StartupSettingsForm : BrandedForm
         grid.ShowCellToolTips = true;
         grid.DefaultCellStyle.WrapMode=DataGridViewTriState.True; grid.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells;
         foreach (DataGridViewColumn column in grid.Columns) column.SortMode=DataGridViewColumnSortMode.NotSortable;
-        foreach(var tool in tools)grid.Rows.Add(tool.Name,"確認中","確認中","確認中");
         toolActions.Controls.AddRange([selectionCount,startupMode]);
         Add("applyHostStartup","本体設定を適用",async()=>await coordinator.SetHost(hostStartup.Checked,showDashboard.Checked));
         Add("applyToolStartup","選択したツールに適用",ApplySelected,toolActions);
