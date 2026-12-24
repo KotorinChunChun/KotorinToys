@@ -35,6 +35,9 @@ Name: "{userprograms}\{#ProductName}"; Filename: "{app}\{#ProductName}.exe"; Ico
 [Code]
 var
   MaintenancePrepared, RemovalCompleted: Boolean;
+#if ProductName == "KotorinToys"
+  OfferHostStartup: Boolean;
+#endif
 #ifdef RestoreStoppedApp
   RestoreOrigin: String;
 function RestoreRequested: Boolean;
@@ -59,6 +62,21 @@ begin
     for I := 0 to GetArrayLength(Output.StdErr) - 1 do Detail := Detail + ' ' + Trim(Output.StdErr[I]);
     Log(Detail);
     if not WizardSilent then MsgBox(Detail, mbInformation, MB_OK);
+  end;
+end;
+#endif
+#if ProductName == "KotorinToys"
+<event('CurStepChanged')>
+procedure SuggestHostStartup(Step: TSetupStep);
+var Code: Integer;
+begin
+  if (Step <> ssDone) or WizardSilent or (not OfferHostStartup) then Exit;
+  OfferHostStartup := False;
+  if not Exec(ExpandConstant('{app}\KotorinToys.exe'), '--offer-host-startup',
+      ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code) or (Code <> 0) then
+  begin
+    Log('本体の自動起動の確認を完了できませんでした。コード ' + IntToStr(Code));
+    MsgBox('インストールは完了しました。自動起動は「本体設定・自動起動」で確認してください。', mbInformation, MB_OK);
   end;
 end;
 #endif
@@ -108,6 +126,13 @@ begin
 end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+#if ProductName == "KotorinToys"
+  { 登録はコピー後に作られるため、既存の登録・実体・定義を上書き前に確認する。 }
+  OfferHostStartup := (not WizardSilent) and
+    (not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#ProductAppId}_is1')) and
+    (not FileExists(ExpandConstant('{app}\KotorinToys.exe'))) and
+    (not FileExists(ExpandConstant('{app}\tool.json')));
+#endif
   repeat
     Result := CheckInstalledProduct;
     if (Result = '') or WizardSilent then Exit;

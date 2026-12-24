@@ -19,8 +19,69 @@ internal static class StartupOfferTests
     {
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        try { RunTools(root, fixtures, check); }
+        try
+        {
+            RunTools(root, fixtures, check);
+            RunHost(root, fixtures, check);
+        }
         finally { SynchronizationContext.SetSynchronizationContext(previous); }
+    }
+
+    static void RunHost(string root, string fixtures, Action<bool, string> check)
+    {
+        var store = new HostSettingsStore(Path.Combine(fixtures, "offer-host"));
+        var gateway = new StartupTests.FakeGateway();
+        var manager = new ToolManager(root);
+        var executable = Environment.ProcessPath!;
+        var installed = true;
+        ExternalStartupState[] external = [];
+        var startup = new StartupCoordinator(store, gateway, manager, executable,
+            installationDetector: _ => installed ? new("導入済み", "1.0.0", root, executable) : new("未導入", null, null, null),
+            fileExists: _ => true, externalDetector: _ => external);
+        int prompts = 0;
+        bool Accept() { prompts++; return true; }
+        var path = Path.Combine(store.DirectoryPath, "settings.json");
+        check(startup.OfferHostStartup(() => false).Success && !File.Exists(path) && gateway.Tasks.Count == 0,
+            "本体の自動起動を取り消すか閉じた場合は設定も予約も作らない");
+        installed = false;
+        check(!startup.OfferHostStartup(Accept).Success && prompts == 0 && gateway.Tasks.Count == 0,
+            "正式導入を確認できなければ本体の自動起動を提案しない");
+        installed = true;
+        external = [new("Run", "KotorinToys", "既存登録")];
+        check(startup.OfferHostStartup(Accept).Success && prompts == 0 && gateway.Tasks.Count == 0 && !File.Exists(path),
+            "本体の外部登録があれば二重登録を避ける");
+        external = [new("タスク", "参照不可", "読取失敗", "未確認")];
+        check(!startup.OfferHostStartup(Accept).Success && prompts == 0 && gateway.Tasks.Count == 0,
+            "本体の外部登録が未確認なら登録の選択を求めない");
+        external = [];
+        var initial = new HostSettings { ShowDashboardAtLogon = true };
+        store.Save(initial);
+        store.RecordAttempt([new("host", "記録", "保持確認")]);
+        var historyPath = Path.Combine(store.DirectoryPath, "last-startup-attempt.json");
+        var history = File.ReadAllBytes(historyPath);
+        var original = File.ReadAllBytes(path);
+        store.SaveJournal(new("fixture", "host", initial, "中断", new(), new()));
+        check(startup.OfferHostStartup(Accept).Success && prompts == 0 && store.Journal != null,
+            "中断中の操作を上書きせず本体の提案を見送る");
+        store.CompleteJournal();
+        check(!startup.OfferHostStartup(() =>
+            {
+                external = [new("スタートアップ", "登録", "変更を検出")];
+                return true;
+            }).Success && original.SequenceEqual(File.ReadAllBytes(path)) && gateway.Tasks.Count == 0,
+            "確認中に外部予約が作られた場合は本体を登録しない");
+        external = [];
+        gateway.FailNextCreate = true;
+        check(!startup.OfferHostStartup(Accept).Success && !store.Load().HostStartup && gateway.Tasks.Count == 0 &&
+            store.Journal == null && original.SequenceEqual(File.ReadAllBytes(path)), "登録失敗時は元の本体設定に戻す");
+        check(startup.OfferHostStartup(Accept).Success && store.Load() is { HostStartup: true, ShowDashboardAtLogon: true } &&
+            store.Load().OwnerToken == initial.OwnerToken && gateway.Tasks.Count == 1 &&
+            gateway.Tasks.Values.Single().Xml.Contains("--startup --launch-origin via_kotorintoys"),
+            "本体の同意後だけ既存の設定を保って無表示起動の共有予約を作る");
+        var registered = File.ReadAllBytes(path);
+        check(startup.OfferHostStartup(Accept).Success && prompts == 2 && gateway.Tasks.Count == 1 &&
+            registered.SequenceEqual(File.ReadAllBytes(path)) && history.SequenceEqual(File.ReadAllBytes(historyPath)),
+            "本体の再提案と多重登録を防ぎ、過去の起動履歴を保持する");
     }
 
     static void RunTools(string root, string fixtures, Action<bool, string> check)
@@ -66,17 +127,29 @@ internal static class StartupOfferTests
         button.Offer(coordinator, tools, report.Results);
         check(button.Candidates.Count == 2 && report.Results[0].NewInstallation,
             "別プロセスから読み戻した混在結果でも成功した新規導入だけを提案する");
-        using (var dialog = new StartupSettingsForm(store, coordinator, offered, newOnly: true))
+        bool opened = false;
+        using (var timer = new System.Windows.Forms.Timer { Interval = 60 })
         {
-            dialog.CreateControl();
-            Pump(dialog.Reload());
-            var mode = ControlOf<ComboBox>(dialog, "startupMode");
-            check(ControlOf<DataGridView>(dialog, "startupTools").SelectedRows.Count == 2 &&
-                mode.Text == "自動起動なし" && !ControlOf<Button>(dialog, "applyToolStartup").Enabled,
-                "新規分だけを選択して開始し、既定では登録しない");
-            mode.SelectedIndex = mode.FindStringExact("Toys経由");
-            dialog.Close();
+            timer.Tick += (_, _) =>
+            {
+                if (Application.OpenForms.OfType<StartupSettingsForm>().FirstOrDefault() is not { } dialog) return;
+                timer.Stop();
+                try
+                {
+                    Pump(dialog.Reload());
+                    var mode = ControlOf<ComboBox>(dialog, "startupMode");
+                    opened = ControlOf<DataGridView>(dialog, "startupTools").SelectedRows.Count == 2 &&
+                        mode.Text == "自動起動なし" && !ControlOf<Button>(dialog, "applyToolStartup").Enabled &&
+                        !ControlOf<Button>(dialog, "applyHostStartup").Visible && dialog.CancelButton != null;
+                    mode.SelectedIndex = mode.FindStringExact("Toys経由");
+                }
+                finally { dialog.Close(); }
+            };
+            timer.Start();
+            Click(button);
+            Application.DoEvents();
         }
+        check(opened && button.Candidates.Count == 0, "完了欄の追加ボタンで新規分だけを選択し、既定では登録しない");
         check(gateway.Tasks.Count == 0 && original.SequenceEqual(Snapshot()), "方式を選んでも適用前に閉じれば変更なし");
         using (var dialog = new StartupSettingsForm(store, coordinator, offered, newOnly: true))
         {
@@ -90,6 +163,8 @@ internal static class StartupOfferTests
                 "Toys経由の適用で2件が本体予約を共有し、登録済みは候補から外れる");
         }
         var saved = Snapshot();
+        check(coordinator.OfferHostStartup(() => throw new Exception("再提案")).Success &&
+            saved.SequenceEqual(Snapshot()), "Toys経由で共有予約を作成済みなら本体を再提案しない");
         check(!coordinator.SetMode(tools[0], "direct_task", newOnly: true).GetAwaiter().GetResult().Success &&
             saved.SequenceEqual(Snapshot()), "提案中に別経路で設定された予約を上書きしない");
         var third = tools[2];

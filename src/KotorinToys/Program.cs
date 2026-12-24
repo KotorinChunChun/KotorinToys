@@ -4,6 +4,12 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args is ["--offer-host-startup"])
+        {
+            ApplicationConfiguration.Initialize();
+            OfferHostStartup();
+            return;
+        }
         if (args is ["--tool-update-job", var workerSettings, var jobId])
         {
             Environment.ExitCode = ToolUpdateJob.Run(workerSettings, jobId).GetAwaiter().GetResult();
@@ -36,6 +42,28 @@ internal static class Program
             throw;
         }
     }
+    // セットアップ専用。管理画面や経由起動を開始せず、通常起動と同じ設定・予約を使う。
+    static void OfferHostStartup()
+    {
+        var title = WindowTitle.Create("本体の自動起動");
+        try
+        {
+            var settings = new HostSettingsStore(HostSettingsStore.DefaultDirectory);
+            var executable = Environment.ProcessPath ?? throw new IOException("本体の場所を確認できません。");
+            var manager = HostApplicationContext.CreateManager(Path.GetDirectoryName(executable)!, settings.DirectoryPath);
+            var startup = new StartupCoordinator(settings, new TaskSchedulerGateway(), manager, executable);
+            var result = startup.OfferHostStartup(() => MessageBox.Show(
+                "Windowsへのサインイン時にKotorinToysを自動起動しますか？\nあとから「本体設定・自動起動」で変更できます。",
+                title, MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK);
+            if (!result.Success) throw new IOException(result.Detail);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("自動起動を設定できませんでした。\n" + ex.Message +
+                "\n「本体設定・自動起動」で確認してください。", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
     internal static string FindRoot()
     {
         string? bundledRoot = null;

@@ -137,6 +137,33 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
         if (reservations.Any(e => e.State is not ("無効" or "対象外")))
             throw new IOException("外部の自動起動を確認できません。本体設定で確認してください。");
     }
+    internal StartupResult OfferHostStartup(Func<bool> confirm)
+    {
+        static bool Reserved(HostSettings settings) => settings.HostStartup || settings.OwnedTasks.ContainsKey("host") ||
+            settings.StartupModes.Values.Contains("via_kotorintoys");
+
+        try
+        {
+            if (store.RemovalPending || store.Journal != null || Reserved(store.Load()))
+                return new(true, "既存の自動起動設定・処理を保持します。");
+            if (HostAvailability(true) is { Enabled: false } unavailable) return new(false, unavailable.Reason);
+            var external = ReadExternal(() => hostExecutable);
+            if (gateway.Read(Name("host")) != null || external.Any(e => e.State == "有効"))
+                return new(true, "既存の外部予約を保持します。");
+            if (external.Any(e => e.State is not ("無効" or "対象外")))
+                return new(false, "外部の自動起動を確認できません。");
+            // 応答待ちの間は操作ロックを持たない。承諾後にロック内で再照合する。
+            if (!confirm()) return new(true, "自動起動を設定しませんでした。");
+            return Change("host", before =>
+            {
+                if (Reserved(before)) throw new IOException("確認中に本体の自動起動設定が変わりました。");
+                EnsureNoExternal(() => hostExecutable);
+                return before with { HostStartup = true };
+            }).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) { return new(false, ex.Message); }
+    }
+
     public Task<StartupResult> SetHost(bool enabled,bool showDashboard)=>Change("host",before=>
     {
         if(!enabled && before.StartupModes.Values.Contains("via_kotorintoys"))
