@@ -80,3 +80,6 @@
 [submodule "tools/LanCamera"]
 	path = tools/LanCamera
 	url = https://github.com/KotorinChunChun/LanCamera.git
+[submodule "tools/AutoBackup"]
+	path = tools/AutoBackup
+	url = https://github.com/KotorinChunChun/AutoBackup.git

@@ -25,6 +25,10 @@ internal static class Program
         {
             if (args is ["--tool-update-job", var workerSettings, var jobId])
                 return ToolUpdateJob.Run(workerSettings, jobId).GetAwaiter().GetResult();
+            if (args is ["--auto-backup-acceptance", var catalogPath, var hostPath])
+                return AutoBackupAcceptance.Run(KotorinToys.Program.FindRoot(), catalogPath, hostPath).GetAwaiter().GetResult();
+            if (args is ["--auto-backup-install-public"])
+                return AutoBackupAcceptance.InstallPublic(KotorinToys.Program.FindRoot()).GetAwaiter().GetResult();
             if (args is ["--chuwitch-install-acceptance", var chuwitchCatalog, var chuwitchRun])
                 return ChuwitchInstallAcceptance.Run(KotorinToys.Program.FindRoot(), chuwitchCatalog, chuwitchRun).GetAwaiter().GetResult();
             if (args.SequenceEqual(["--local-installed-catalog-tests"])) { LocalInstalledCatalogTests.Run(KotorinToys.Program.FindRoot(), Path.Combine(KotorinToys.Program.FindRoot(), "dev/history/v0.1.18/logs/focus-local-" + Guid.NewGuid().ToString("N")), Check).GetAwaiter().GetResult(); Console.WriteLine($"PASS: {count} 件"); return 0; }
@@ -454,14 +458,14 @@ internal static class Program
     static void CatalogTests()
     {
         var tools = ToolCatalog.Load(root);
-        Check(tools.Length == 24 && tools.Any(tool => tool.Id == "lan-camera") && tools.Any(tool => tool.Id == "ime-dic-sync") && tools.Any(tool => tool.Id == "chuwitch-window") &&
+        Check(tools.Length == 25 && tools.Any(tool => tool.Id == "auto-backup") && tools.Any(tool => tool.Id == "lan-camera") && tools.Any(tool => tool.Id == "ime-dic-sync") && tools.Any(tool => tool.Id == "chuwitch-window") &&
             tools.Any(tool => tool.Id == "pppaint" && PppaintDistribution.Supports(tool)),
             "schema 2でLanCameraとPPPaintの手動起動用定義を含む一覧を解決する");
-        Check(tools.Count(t => t.DistributionStatus == "published") == 19, "ローカル定義から公開対応19ツールを解決する");
+        Check(tools.Count(t => t.DistributionStatus == "published") == 20, "ローカル定義から公開対応20ツールを解決する");
         Check(tools.Where(t => t.DistributionStatus == "unpublished").Select(t => t.Id).SequenceEqual(
             ["shortcut-key-counter", "http-selector", "operation-recorder", "script-sync", "echo-type"]),
             "ローカル一覧の未公開定義を区別");
-        Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
+        Check(tools.All(t => t.Id is "voice-mixer-spk-router" or "chuwitch-window" or "pppaint" or "focus-translator" or "auto-backup" ? t.Runtimes is { Length: 0 } : t.Runtimes?.Length > 0),
             "追加ランタイム不要のツールと他ツールの依存情報を保持");
         Check(tools.All(t => t.Capabilities?.Contains(t.Id is "md-visualizer" or "chuwitch-window" or "pppaint" ? "start" : "silent-start") == true &&
             t.SupportedEnvironment == "windows11-x64"), "全ツールの確認済み能力と環境");

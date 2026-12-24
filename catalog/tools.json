@@ -120,6 +120,11 @@
       "id": "lan-camera",
       "name": "LanCamera",
       "definition": "tools/LanCamera/tool.json"
+    },
+    {
+      "id": "auto-backup",
+      "name": "AutoBackup",
+      "definition": "tools/AutoBackup/tool.json"
     }
   ]
 }

@@ -910,6 +910,30 @@
         }
       ],
       "toolRoot": "tools/LanCamera"
+    },
+    {
+      "id": "auto-backup",
+      "name": "AutoBackup",
+      "version": "1.2.7",
+      "summary": "フォルダーごとに変更を調べ、コピーまたは7z形式でバックアップします。",
+      "category": "検索・データ整理",
+      "executable": "target/release/autobackup.exe",
+      "installedExecutable": "AutoBackup.exe",
+      "appId": "KotorinToys.AutoBackup",
+      "manual": "README.md",
+      "readme": "README.md",
+      "distributionStatus": "published",
+      "supportedEnvironment": "windows11-x64",
+      "investigationStatus": "confirmed",
+      "capabilities": [
+        "status",
+        "show",
+        "stop",
+        "silent-start"
+      ],
+      "runtimes": [],
+      "repositoryUrl": "https://github.com/KotorinChunChun/AutoBackup",
+      "toolRoot": "tools/AutoBackup"
     }
   ]
 }

@@ -38,6 +38,13 @@ internal static class OnlineCatalogTests
             bundledIds.Except(bundledOnly.Concat(sharedWithDifferentOrder)).SequenceEqual(localIds.Except(localOnly.Concat(sharedWithDifferentOrder))) &&
             sharedWithDifferentOrder.All(id => bundledIds.Contains(id) && localIds.Contains(id)),
             "共通ツールの順序と開発・配布専用ツールを区別");
+        var backup = bundled.Single(t => t.Id == "auto-backup");
+        var development = localTools.Single(t => t.Id == backup.Id);
+        check(backup.Version == development.Version && backup.AppId == "KotorinToys.AutoBackup" &&
+            backup.InstalledExecutable == "AutoBackup.exe" && ToolActionPolicy.InstallEntry(backup).Enabled &&
+            ProductIdentity.FromTool(backup)?.Repository == "AutoBackup" &&
+            backup.Capabilities!.SequenceEqual(["status", "show", "stop", "silent-start"]),
+            "AutoBackupの開発版と配布版、導入・自動起動の管理契約が一致");
         AgentTasktrayViewerTests.Registration(root, check);
         LanCameraTests.Registration(root, check);
         var chuwitch = bundled.Single(t => t.Id == "chuwitch-window");

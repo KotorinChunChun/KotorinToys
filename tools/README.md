@@ -24,3 +24,7 @@ dotnet run --project .\src\KotorinToys -c Release -- --local-catalog
 ```
 
 「撮影、配信」の LanCamera を開くと撮影が始まります。本体からは現在ユーザー用の管理版を導入できます。[管理用セットアップの生成](LanCamera/tools/Build-ManagedInstaller.ps1)には -KotorinToysRoot で親のルートを指定します。既存の全ユーザー用 MSI とは別に配布し、仮想カメラのシステム登録とファイアウォール設定は変更しません。
+
+## AutoBackup
+
+[AutoBackup](https://github.com/KotorinChunChun/AutoBackup) はフォルダー単位でコピーや7zバックアップを作成します。KotorinToysの自動起動は無表示で待機します。バックアップの実行時刻はAutoBackupで設定してください。
