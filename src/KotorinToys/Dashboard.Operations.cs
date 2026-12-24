@@ -67,6 +67,7 @@ internal sealed partial class Dashboard
             await RefreshReleases();
             if (!IsDisposed) showInstaller(null, ConfirmedCatalog());
             await RefreshStates(true);
+            if (!IsDisposed && startupCoordinator != null) await RefreshStartups();
         }
         catch (Exception ex) { ShowOperationFailure("詳細設定を開けません：" + ex.Message); }
         finally { EndOperation(); }

@@ -155,10 +155,12 @@ internal sealed partial class Dashboard
         var first = attention.Length == 0 ? "" : "　" + ResultName(attention[0].Id) +
             (attention.Length > 1 ? $" ほか{attention.Length - 1}件" : "");
         SetUpdateStatus(JobLabel(operation) + "終了　" + counts + first, true);
+        if (operation == "install") startupOffer.Offer(startupCoordinator, tools, results);
     }
 
     void SetUpdateStatus(string text, bool link = false)
     {
+        startupOffer.ClearOffer();
         updateStatus.Text = text;
         updateStatus.LinkArea = new LinkArea(0, link ? -1 : 0);
         updateStatus.TabStop = link;

@@ -16,7 +16,14 @@ internal static class ToolUpdateTests
             (_, origin) => { starts++; check(origin == "host_via", "更新後は元の起動経路を渡す"); return Task.FromResult(restarted); },
             (_, _, directory) => { installs++; check(directory == registered.Directory, "更新は登録されたカスタム導入先を維持"); return Task.FromResult(outcome); });
         var results = await new InstallationQueue(new InstallerAdapter(new(root)), coordinator).Run([tool], "install", catalog);
-        check(results.Single().State == "成功" && stops == 1 && starts == 1 && installs == 1, "一括導入から正常停止・更新・起動復帰へ接続");
+        check(results.Single() is { State: "成功", NewInstallation: false } && stops == 1 && starts == 1 && installs == 1,
+            "一括導入から正常停止・更新・起動復帰へ接続し、上書き時は自動起動を再提案しない");
+        var initial = new ToolUpdateCoordinator(_ => new("未導入",null,null,null), _ => Task.FromResult(new ToolState("停止中")),
+            _ => throw new Exception(), (_,_) => throw new Exception(), (_,_,_) => Task.FromResult(outcome));
+        check((await initial.Run(tool,catalog)).NewInstallation, "新規導入の成功にだけ自動起動の提案を付ける");
+        outcome=outcome with { State="失敗" };
+        check(!(await initial.Run(tool,catalog)).NewInstallation, "失敗した導入は提案しない");
+        outcome=outcome with { State="成功" };
         stopped = new("停止処理中");
         var result = await coordinator.Run(tool, catalog);
         check(result.State == "失敗" && installs == 1 && starts == 1, "停止未確認では導入・再起動をしない");

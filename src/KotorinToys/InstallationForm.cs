@@ -32,6 +32,8 @@ internal sealed partial class InstallationForm : BrandedForm
     readonly Button cancel = new() { Name = "cancelRemaining", Text = "残りをキャンセル", AutoSize = true, Enabled = false };
     readonly Button close = new() { Name = "closeInstallation", Text = "閉じる", AutoSize = true };
     readonly Button saveLog = new() { Name = "saveInstallationLog", Text = "詳細ログを保存", AutoSize = true, Enabled = false };
+    readonly StartupOfferButton startupOffer = new();
+    readonly StartupCoordinator? startupCoordinator;
     readonly Label media = new() { Name = "ffmpegState", AutoSize = true, Dock = DockStyle.Fill, Padding = new(8) };
     readonly TableLayoutPanel detail = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
     readonly TableLayoutPanel content = new() { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -46,7 +48,8 @@ internal sealed partial class InstallationForm : BrandedForm
         Func<ToolDefinition, InstallationState>? detectInstallation = null,
         Func<ToolDefinition, Task<ToolState>>? executionState = null, Func<string, bool>? fileExists = null,
         IReadOnlyDictionary<string, PublicRelease>? publications = null,
-        IReadOnlyCollection<string>? initialTargets = null, bool startWithoutConfirmation = false)
+        IReadOnlyCollection<string>? initialTargets = null, bool startWithoutConfirmation = false,
+        HostSettingsStore? settings = null, StartupCoordinator? startup = null)
     {
         manager = toolManager; tools = manager.Load();
         this.detectInstallation = detectInstallation ?? manager.Installation;
@@ -103,6 +106,12 @@ internal sealed partial class InstallationForm : BrandedForm
             catch (Exception ex) { MessageBox.Show(this, "ログを保存できません：" + ex.Message, WindowTitle.Create("ログ保存")); }
         };
         buttons.Controls.Add(saveLog);
+        if (settings != null && startup != null)
+        {
+            startupCoordinator = startup;
+            startupOffer.Click += (_, _) => startupOffer.Open(this, settings, startup);
+            buttons.Controls.Add(startupOffer);
+        }
         FormClosing += (_, e) =>
         {
             if ((running || checkingAvailability) && e.CloseReason == CloseReason.UserClosing && HideToTray())
@@ -162,6 +171,7 @@ internal sealed partial class InstallationForm : BrandedForm
 
     void SetRunning(bool value)
     {
+        if (value) startupOffer.ClearOffer();
         running = value; targets.Enabled = !value && (singleOperation!=null || operationTabs.SelectedIndex is 0 or 1);
         foreach (Control control in buttons.Controls) control.Enabled = !value;
         cancel.Enabled = value; close.Enabled = !value;
@@ -389,6 +399,8 @@ internal sealed partial class InstallationForm : BrandedForm
                 SetRunning(false); ShowSummary(InstallationSummary.Create(selected, operation, final, interruption));
                 if (interruption != null) AppendLog(interruption);
                 RefreshTargets();
+                if (interruption == null && !current.IsCancellationRequested && operation == "install" && singleOperation is null or "install")
+                    startupOffer.Offer(startupCoordinator, selected, final);
             }
             cancellation = null; current.Dispose();
         }

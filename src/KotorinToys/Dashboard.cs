@@ -22,6 +22,8 @@ internal sealed partial class Dashboard : BrandedForm
     readonly FlowLayoutPanel updateStatusActions = new() { Name = "updateStatusActions", Dock = DockStyle.Fill, AutoSize = true, Margin = Padding.Empty, Visible = false };
     readonly LinkLabel updateStatus = new() { Name = "toolUpdateStatus", AutoSize = true, Visible = false, Margin = new(12, 6, 8, 8) };
     readonly Button showResults = new() { Name = "showToolResults", Text = "結果を見る", AutoSize = true, Visible = false };
+    readonly StartupOfferButton startupOffer = new();
+    readonly StartupCoordinator? startupCoordinator;
     InstallResult[] lastResults = [];
     readonly Button copyFailureLog = new() { Name = "copyFailureLog", Text = "失敗ログをコピー", AutoSize = true, Visible = false, Enabled = false };
     readonly Dictionary<string, InstallResult> updateResults = new();
@@ -92,17 +94,26 @@ internal sealed partial class Dashboard : BrandedForm
         this.selfUpdates = selfUpdates ?? new HostSelfUpdateService(settings?.DirectoryPath ?? HostSettingsStore.DefaultDirectory);
         this.showSelfUpdater = showSelfUpdater ?? (() => { using var form = new HostUpdateForm(this.selfUpdates); form.ShowDialog(this); });
         if (settings != null && startup != null)
+        {
+            startupCoordinator = startup;
+            startupOffer.Click += async (_, _) => await OpenStartupSettings(() => startupOffer.Open(this, settings, startup));
             showStartupSettings = () =>
             {
                 using var form = new StartupSettingsForm(settings, startup, manager.KnownTools());
                 form.ShowDialog(this);
             };
+        }
         this.notify = notify ?? (message => MessageBox.Show(this, message, WindowTitle.Create("操作できません"), MessageBoxButtons.OK, MessageBoxIcon.Warning));
         this.copyToClipboard = copyToClipboard ?? Clipboard.SetText;
         this.startupCheck = startupCheck ?? (startup != null ? new StartupOverviewReader(startup).Read :
             (_, _) => Task.FromResult(new StartupOverview("未確認", "本体設定付きの通常起動で自動起動を照合できます。")));
         this.releaseCheck = releaseCheck ?? CheckRelease;
-        this.showInstaller = showInstaller ?? ((id, catalog) => { using var form = new InstallationForm(manager, id, catalog, publications: PublicationSnapshot()); form.ShowDialog(this); });
+        this.showInstaller = showInstaller ?? ((id, catalog) =>
+        {
+            using var form = new InstallationForm(manager, id, catalog, publications: PublicationSnapshot(),
+                settings: settings, startup: startupCoordinator);
+            form.ShowDialog(this);
+        });
         this.showToolInstaller = showToolInstaller ?? ((id, operation, catalog) =>
         { using var form = new InstallationForm(manager, id, catalog, operation, publications: PublicationSnapshot()); form.ShowDialog(this); });
         var jobSettings = settings?.DirectoryPath ?? HostSettingsStore.DefaultDirectory;

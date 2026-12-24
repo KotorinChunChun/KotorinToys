@@ -6,7 +6,8 @@ namespace KotorinToys;
 internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway gateway,ToolManager manager,
     string hostExecutable,string taskPrefix="KotorinToys",bool allowDevelopment=false,
     Func<ToolDefinition, InstallationState>? installationDetector = null, Func<string, bool>? fileExists = null,
-    Func<ToolDefinition, CancellationToken, Task<ToolState>>? startTarget = null)
+    Func<ToolDefinition, CancellationToken, Task<ToolState>>? startTarget = null,
+    Func<string, ExternalStartupState[]>? externalDetector = null)
 {
     InstallationState Detect(ToolDefinition tool) => (installationDetector ?? manager.Installation)(tool);
     bool Exists(string? path) => path != null && (fileExists ?? File.Exists)(path);
@@ -42,17 +43,21 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
     string Name(string id)=>taskPrefix+"."+sid+"."+id;
     string Marker(HostSettings settings,string id)=>"KotorinToys:"+settings.OwnerToken+":"+id;
     public Task<ExternalStartupState[]> ExternalReservations(ToolDefinition tool)=>Task.Run(()=>
+        ReadExternal(() => installationDetector == null ? manager.Executable(tool) :
+            Detect(tool).Executable ?? throw new IOException("実行先がありません。")));
+
+    ExternalStartupState[] ReadExternal(Func<string> getExecutable)
     {
         var result=new List<ExternalStartupState>();
         try
         {
-            var executable=manager.Executable(tool); result.AddRange(ExternalStartupDetector.Detect(executable));
+            var executable=getExecutable(); result.AddRange((externalDetector ?? ExternalStartupDetector.Detect)(executable));
             if(gateway is TaskSchedulerGateway real)
                 result.AddRange(real.FindExternal(executable,store.Load().OwnedTasks.Values.Select(t=>t.Name)));
         }
         catch(Exception ex){result.Add(new("外部予約","未確認","実行先または予約の読取に失敗しました："+ex.Message,"未確認"));}
         return result.ToArray();
-    });
+    }
     public Task<StartupState> State(ToolDefinition tool)=>Task.Run(()=>
     {
         try
@@ -79,8 +84,28 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
         }
         catch(Exception ex){return new StartupState(null,"確認できない",ex.Message);}
     });
-    public Task<StartupResult> SetMode(ToolDefinition tool,string mode)
+    internal static bool HasReservation(HostSettings settings, ToolDefinition tool) =>
+        settings.StartupModes.GetValueOrDefault(tool.Id, "none") != "none" || settings.OwnedTasks.ContainsKey(tool.Id);
+
+    internal bool CanStartAutomatically(ToolDefinition tool) =>
+        ModeAvailability(tool,"via_kotorintoys").Enabled || ModeAvailability(tool,"direct_task").Enabled;
+
+    internal ToolDefinition[] NewCandidates(IEnumerable<ToolDefinition> tools)
     {
+        try
+        {
+            if (store.RemovalPending || store.Journal != null) return [];
+            var saved = store.Load();
+            return tools.Where(t => !HasReservation(saved,t) && CanStartAutomatically(t)).DistinctBy(t => t.Id).ToArray();
+        }
+        // 自動起動の設定が壊れていても、完了済みのインストールを失敗扱いにしない。
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        { return []; }
+    }
+
+    public Task<StartupResult> SetMode(ToolDefinition tool,string mode, bool newOnly = false)
+    {
+        if (newOnly && mode == "none") return Task.FromResult(new StartupResult(false, "自動起動方式を選択してください。"));
         // 解除は消えたEXEや他の壊れた対象に妨げられない。所有条件は削除側で再照合する。
         if(mode=="none")return Task.Run(()=>
         {
@@ -90,11 +115,27 @@ internal sealed class StartupCoordinator(HostSettingsStore store,IStartupGateway
             return new RemovalReservations(store,gateway,taskPrefix,manager.KnownTools()).Remove(tool.Id);
         });
         return Change(tool.Id,before=>
+        {
+            var available = ModeAvailability(tool, mode);
+            if (!available.Enabled) throw new IOException(available.Reason);
+            if (newOnly)
+            {
+                if (HasReservation(before,tool))
+                    throw new IOException("自動起動の設定が変更されました。本体設定で確認してください。");
+                EnsureNoExternal(() => Detect(tool).Executable ?? throw new IOException("実行先がありません。"));
+                if (mode == "via_kotorintoys" && !before.OwnedTasks.ContainsKey("host"))
+                    EnsureNoExternal(() => hostExecutable);
+            }
+            var modes=new Dictionary<string,string>(before.StartupModes){[tool.Id]=mode};return before with{StartupModes=modes};
+        });
+    }
+    void EnsureNoExternal(Func<string> executable)
     {
-        var available = ModeAvailability(tool, mode);
-        if (!available.Enabled) throw new IOException(available.Reason);
-        var modes=new Dictionary<string,string>(before.StartupModes){[tool.Id]=mode};return before with{StartupModes=modes};
-    });
+        var reservations = ReadExternal(executable);
+        if (reservations.Any(e => e.State == "有効"))
+            throw new IOException("外部で自動起動が設定済みです。二重登録を防ぐため追加しません。");
+        if (reservations.Any(e => e.State is not ("無効" or "対象外")))
+            throw new IOException("外部の自動起動を確認できません。本体設定で確認してください。");
     }
     public Task<StartupResult> SetHost(bool enabled,bool showDashboard)=>Change("host",before=>
     {

@@ -264,6 +264,7 @@ internal static class Program
             if (args.SequenceEqual(["--ux-tests"])) { OperationDetailsTests.Run(root, Check); OperationDetailsTests.Transport(root, Check).GetAwaiter().GetResult(); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--action-availability-tests"])) { ActionAvailabilityTests.Run(root, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--startup-form-tests"])) { StartupSettingsFormTests.Run(root, fixtures, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
+            if (args.SequenceEqual(["--startup-offer-tests"])) { StartupOfferTests.Run(root, fixtures, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--compact-dashboard-tests"])) { CompactDashboardTests.Run(root, fixtures, Check, true); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--definition-product-tests"])) { DefinitionManagedProductTests.Run(root, fixtures, Check).GetAwaiter().GetResult(); DefinitionManagedProductTests.Form(root, fixtures, Check); Console.WriteLine($"PASS: {count} 件"); return 0; }
             if (args.SequenceEqual(["--ui-policy-tests"]))
@@ -413,6 +414,7 @@ internal static class Program
             DefinitionManagedProductTests.Form(root, fixtures, Check);
             StartupTests.Run(root,fixtures,Check); HostLaunchTests.Run(root,fixtures,Check);
             StartupSettingsFormTests.Run(root,fixtures,Check);
+            StartupOfferTests.Run(root,fixtures,Check);
             StartupOverviewTests.Run(root,Check).GetAwaiter().GetResult();
             StartupOverviewTests.VerifyMismatch(root,fixtures,Check).GetAwaiter().GetResult();
             RemovalTests.Run(fixtures,Check);

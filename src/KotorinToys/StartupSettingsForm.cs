@@ -5,6 +5,7 @@ internal sealed partial class StartupSettingsForm : BrandedForm
     readonly HostSettingsStore store;
     readonly StartupCoordinator coordinator;
     readonly ToolDefinition[] tools;
+    readonly bool newOnly;
     readonly CheckBox hostStartup=new(){Text="本体をサインイン時に開始する",AutoSize=true};
     readonly CheckBox showDashboard=new(){Text="サインイン時に管理画面も表示する",AutoSize=true};
     readonly SingleRowWheelGrid grid=new(){Name="startupTools",Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,
@@ -16,9 +17,10 @@ internal sealed partial class StartupSettingsForm : BrandedForm
     readonly FlowLayoutPanel toolActions=new(){Dock=DockStyle.Bottom,Height=50,Padding=new Padding(8),WrapContents=false};
     readonly Label message=new(){Name="startupMessage",Dock=DockStyle.Bottom,Height=65,Padding=new Padding(10),AutoEllipsis=true};
     readonly FlowLayoutPanel actions=new(){Dock=DockStyle.Bottom,Height=52,Padding=new Padding(8)};
-    public StartupSettingsForm(HostSettingsStore settings,StartupCoordinator startup,ToolDefinition[] definitions)
+    public StartupSettingsForm(HostSettingsStore settings,StartupCoordinator startup,ToolDefinition[] definitions, bool newOnly=false)
     {
         store=settings;coordinator=startup;tools=definitions;
+        this.newOnly=newOnly;
         Text=WindowTitle.Create("本体設定・自動起動");Size=new(1080,720);MinimumSize=new(920,650);Font=new("Yu Gothic UI",11);
         StartPosition=FormStartPosition.CenterParent;
         var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=96,Padding=new Padding(10),FlowDirection=FlowDirection.TopDown};
@@ -44,6 +46,16 @@ internal sealed partial class StartupSettingsForm : BrandedForm
             "未完了操作を復旧：中断した変更を元に戻す\n"+
             "状態を再取得：予約を再確認（未保存の編集は保持）"};
         Controls.Add(grid);Controls.Add(top);Controls.Add(toolActions);Controls.Add(help);Controls.Add(actions);Controls.Add(message);
+        if (newOnly)
+        {
+            Text=WindowTitle.Create("新しいアプリの自動起動");
+            top.Visible=help.Visible=false;
+            actions.Controls.Find("applyHostStartup",false).Single().Visible=false;
+            actions.Controls.Find("recoverStartup",false).Single().Visible=false;
+            var close=new Button { Text="閉じる", AutoSize=true, DialogResult=DialogResult.Cancel };
+            actions.Controls.Add(close);
+            CancelButton=close;
+        }
         InitializeEditing();
         Shown+=async(_,_)=>await Reload();
     }

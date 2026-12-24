@@ -24,6 +24,7 @@ internal sealed class ToolUpdateCoordinator(
     public async Task<InstallResult> Run(ToolDefinition tool, string catalog, bool repair = false, bool updateOnly = false, bool newInstallationOnly = false)
     {
         StoppedTool? stopped = null;
+        bool newInstallation = false;
         InstallResult result;
         try
         {
@@ -32,6 +33,8 @@ internal sealed class ToolUpdateCoordinator(
                 return new(tool.Id, "install", "スキップ", "すでに導入済みのため、このアプリのインストールはスキップしました。");
 
             ValidateTarget(tool, actual, repair);
+            // 詳細設定の install には上書き更新も含まれる。実行直前の正式な登録で区別する。
+            newInstallation = !repair && !updateOnly && actual.State == "未導入";
             var package = InstallerAdapter.Load(catalog, definitions?.Invoke() ?? [tool]).Packages.SingleOrDefault(p => p.Id == tool.Id)
                 ?? throw new IOException("配布台帳に対象製品がありません：" + tool.Name);
             if (CheckVersion(tool, actual, package, repair, updateOnly) is { } skip) return skip;
@@ -46,7 +49,8 @@ internal sealed class ToolUpdateCoordinator(
         }
         catch (Exception ex) { result = new(tool.Id, "install", "失敗", ex.Message); }
 
-        return stopped == null ? result : await RestoreRunningState(tool, stopped, result, updateOnly);
+        if (stopped != null) result = await RestoreRunningState(tool, stopped, result, updateOnly);
+        return result with { NewInstallation = newInstallation && result.State == "成功" };
     }
 
     static void ValidateTarget(ToolDefinition tool, InstallationState actual, bool repair)

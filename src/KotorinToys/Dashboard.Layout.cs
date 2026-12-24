@@ -78,6 +78,7 @@ internal sealed partial class Dashboard
         updateStatus.LinkClicked += (_, _) => OpenJobResults();
         showResults.Click += (_, _) => OpenJobResults();
         updateStatusActions.Controls.Add(showResults);
+        updateStatusActions.Controls.Add(startupOffer);
         layout.SizeChanged += (_, _) => updateStatus.MaximumSize = new(Math.Max(240, layout.ClientSize.Width - 365), 0);
         copyFailureLog.Click += (_, _) => CopySelectedFailureLog();
         updateStatusActions.Controls.Add(copyFailureLog);

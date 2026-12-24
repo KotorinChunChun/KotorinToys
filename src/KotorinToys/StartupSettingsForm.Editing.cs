@@ -84,9 +84,8 @@ internal sealed partial class StartupSettingsForm
             bool hostDraft=loaded && hostStartup.Checked!=saved.HostStartup;
             bool showDraft=loaded && showDashboard.Checked!=saved.ShowDashboardAtLogon;
             // 一覧外の未導入製品はタスクや外部登録も走査しない。既存予約の解除経路は残す。
-            var visible=tools.Where(t => next.StartupModes.GetValueOrDefault(t.Id,"none")!="none" ||
-                next.OwnedTasks.ContainsKey(t.Id) || coordinator.ModeAvailability(t,"via_kotorintoys").Enabled ||
-                coordinator.ModeAvailability(t,"direct_task").Enabled).ToArray();
+            var visible=tools.Where(t => StartupCoordinator.HasReservation(next,t)
+                ? !newOnly : coordinator.CanStartAutomatically(t)).ToArray();
             var states=await Task.WhenAll(visible.Select(coordinator.State));if(IsDisposed)return;
             var external=await Task.WhenAll(visible.Select(coordinator.ExternalReservations));if(IsDisposed)return;
             if(!hostDraft)hostStartup.Checked=next.HostStartup;
@@ -112,13 +111,16 @@ internal sealed partial class StartupSettingsForm
                 grid.Rows[i].Cells["tool"].ToolTipText=ColumnHelp("tool");
                 grid.Rows[i].Cells["availability"].ToolTipText=explanation;
             }
-            if(loaded)
+            if(newOnly && !loaded) grid.SelectAll();
+            else if(loaded)
             {
                 grid.ClearSelection();
                 foreach(DataGridViewRow row in grid.Rows)
                     row.Selected=selectedIds.Contains(((ToolDefinition)row.Tag!).Id);
             }
             loaded=true;
+            if(newOnly && visible.Length==0 && message.Text.Length==0)
+                message.Text="新しく自動起動に追加できるアプリはありません。";
         }
         catch(Exception ex){loadError="設定を確認できません："+ex.Message;if(!IsDisposed)message.Text=loadError;}
         finally{refreshing=false;if(!IsDisposed)UpdateSelection();}
@@ -134,7 +136,7 @@ internal sealed partial class StartupSettingsForm
         {
             var tool = targets[i];
             StartupResult result;
-            try { result = await coordinator.SetMode(tool, mode); }
+            try { result = await coordinator.SetMode(tool, mode, newOnly); }
             catch (Exception ex) { result = new(false, ex.Message); }
             if (!result.Success)
                 return new(false, $"適用済み {i} 件 / 未適用 {targets.Length - i} 件。{tool.Name} — {result.Detail}");
