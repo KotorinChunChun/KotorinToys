@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T10:23:37.5441249+00:00",
+  "generatedAt": "2026-12-24T11:37:45.6614879+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -1542,6 +1542,35 @@
       "name": "KotorinToys",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.29",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-24T11:36:41Z",
+          "assets": [
+            {
+              "name": "KotorinToys-0.1.29-setup.exe",
+              "state": "uploaded",
+              "size": 91809805,
+              "digest": "sha256:10e857451f85963b8eb17821500b93a66328e3b149175e8406e013472b0ff947",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.29/KotorinToys-0.1.29-setup.exe"
+            },
+            {
+              "name": "KotorinToys-packages.json",
+              "state": "uploaded",
+              "size": 389,
+              "digest": "sha256:81b11516260ce876f9a82bfd76379f0453846722d99e57b639fe126c71d9e0e6",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.29/KotorinToys-packages.json"
+            },
+            {
+              "name": "KotorinToys-SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:f41c537c4137e76f08e8de8af4843aef235b27e33ac035e9126ada6081f6625d",
+              "browser_download_url": "https://github.com/KotorinChunChun/KotorinToys/releases/download/v0.1.29/KotorinToys-SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.28",
           "draft": false,
