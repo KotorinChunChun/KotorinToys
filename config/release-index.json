@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:00:18.4125382+00:00",
+  "generatedAt": "2026-12-26T09:58:25.3910237+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -2351,6 +2351,21 @@
       "available": true,
       "releases": [
         {
+          "tag_name": "v0.1.13",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-26T03:05:35Z",
+          "assets": [
+            {
+              "name": "LanCamera-v0.1.13-win-x64.zip",
+              "state": "uploaded",
+              "size": 10016861,
+              "digest": "sha256:30f04eb6152308fc8306e4d7395687879a00a0c3693eaa7d137b35659313c1e1",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.13/LanCamera-v0.1.13-win-x64.zip"
+            }
+          ]
+        },
+        {
           "tag_name": "v0.1.1",
           "draft": false,
           "prerelease": false,
@@ -3028,6 +3043,35 @@
       "name": "RdpManager",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.5.7",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-26T03:04:58Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.5.7-setup.exe",
+              "state": "uploaded",
+              "size": 8494878,
+              "digest": "sha256:d2b2873e0a3b2f8f0f23a14365a5bd4b02002003d83f85e95aeeb786ef279c05",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.7/RdpManager-0.1.5.7-setup.exe"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 407,
+              "digest": "sha256:02f7436bb0fd43d3c0351c07d1e2cc5ad2d388cd01e200d458e6a55f3a18a5c7",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.7/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:5d77f5287864a12263018213d0ee6b40f16d533f12890f9f5f194ad8fcd547f2",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.7/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.5.6",
           "draft": false,
