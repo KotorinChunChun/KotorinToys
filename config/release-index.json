@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T07:14:50.8289821+00:00",
+  "generatedAt": "2026-12-27T14:38:02.9538603+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -2466,6 +2466,42 @@
       "name": "MdVisualizer",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.0.19.8",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-27T10:38:06Z",
+          "assets": [
+            {
+              "name": "MdVisualizer.cer",
+              "state": "uploaded",
+              "size": 1032,
+              "digest": "sha256:94d25894f47b3f29385829ff300a011f71118fa8b9790501fa0411ba7b05b100",
+              "browser_download_url": "https://github.com/KotorinChunChun/MdVisualizer/releases/download/v0.0.19.8/MdVisualizer.cer"
+            },
+            {
+              "name": "MdVisualizer_0.0.19.8_x64.msix",
+              "state": "uploaded",
+              "size": 15507799,
+              "digest": "sha256:a3b29d1a7895210d33a5c0d412bf1389231e49166a8d773370e7dcec61d4508e",
+              "browser_download_url": "https://github.com/KotorinChunChun/MdVisualizer/releases/download/v0.0.19.8/MdVisualizer_0.0.19.8_x64.msix"
+            },
+            {
+              "name": "MdVisualizer_0.0.19.8_x64_portable.zip",
+              "state": "uploaded",
+              "size": 15128703,
+              "digest": "sha256:21f0af307c937796582c6cfa88cdaaa6e5527af51c59e25cf7cb8e1624b43cab",
+              "browser_download_url": "https://github.com/KotorinChunChun/MdVisualizer/releases/download/v0.0.19.8/MdVisualizer_0.0.19.8_x64_portable.zip"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 288,
+              "digest": "sha256:e711396690730ce8b16381bd2874f9c13ec3c339342214372756b4fc97c582e6",
+              "browser_download_url": "https://github.com/KotorinChunChun/MdVisualizer/releases/download/v0.0.19.8/SHA256SUMS.txt"
+            }
+          ]
+        },
         {
           "tag_name": "v0.0.19.7",
           "draft": false,
