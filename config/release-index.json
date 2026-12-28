@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T12:27:57.1666789+00:00",
+  "generatedAt": "2026-12-28T13:21:58.4900890+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -2393,6 +2393,35 @@
       "name": "LanCamera",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.17",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-28T13:21:10Z",
+          "assets": [
+            {
+              "name": "LanCamera-0.1.17-setup.exe",
+              "state": "uploaded",
+              "size": 116798363,
+              "digest": "sha256:885b3c2dc03538d738634bca1ecede2ab544f8aff6f9efb716197f3fc05d95a8",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.17/LanCamera-0.1.17-setup.exe"
+            },
+            {
+              "name": "LanCamera-packages.json",
+              "state": "uploaded",
+              "size": 401,
+              "digest": "sha256:e62b8276a65ce17e8ac8a19c4444e0da081f223e5399a2863451630a0c15b9e3",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.17/LanCamera-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 185,
+              "digest": "sha256:c0a6897f5d2b8b9c5d953251c5678650b51708d0fd5b5c7596e3a6eee6c99dcc",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.17/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.16",
           "draft": false,
