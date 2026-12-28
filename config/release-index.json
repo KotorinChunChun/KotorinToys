@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T06:33:04.1491697+00:00",
+  "generatedAt": "2026-12-28T12:27:57.1666789+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -908,6 +908,49 @@
       "name": "FocusTranslator",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.5.12",
+          "draft": false,
+          "prerelease": false,
+          "published_at": "2026-12-28T09:05:59Z",
+          "assets": [
+            {
+              "name": "focus-translator_v0.5.12.zip",
+              "state": "uploaded",
+              "size": 20714058,
+              "digest": "sha256:229760dea402578a47c1f92c00fb97883a252d6f62746e065fe1495b1703c10a",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.12/focus-translator_v0.5.12.zip"
+            },
+            {
+              "name": "focus-translator_v0.5.12_SHA256SUMS.txt",
+              "state": "uploaded",
+              "size": 404,
+              "digest": "sha256:f5714b057af88ccaecbed99ffbc014358ae517224b57e6441de3045ed51d6a4f",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.12/focus-translator_v0.5.12_SHA256SUMS.txt"
+            },
+            {
+              "name": "FocusTranslator-0.5.12-setup.exe",
+              "state": "uploaded",
+              "size": 20635733,
+              "digest": "sha256:5f290ea45d8e7997d832339f0b4b4ceb78da5bd612adcec1a3d3663fb3ff3ee9",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.12/FocusTranslator-0.5.12-setup.exe"
+            },
+            {
+              "name": "FocusTranslator-packages.json",
+              "state": "uploaded",
+              "size": 448,
+              "digest": "sha256:260bc1c6810d89430d7a60617dabb1066261b7871e758eb9e1f395465eb6f3ea",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.12/FocusTranslator-packages.json"
+            },
+            {
+              "name": "FocusTranslator-Standalone-0.5.12-Setup.exe",
+              "state": "uploaded",
+              "size": 17845440,
+              "digest": "sha256:b2b4f60554b155988e6b0bbe0ddee338fcb461c017d0a96eb33a96ff771d04f9",
+              "browser_download_url": "https://github.com/KotorinChunChun/FocusTranslator/releases/download/v0.5.12/FocusTranslator-Standalone-0.5.12-Setup.exe"
+            }
+          ]
+        },
         {
           "tag_name": "v0.5.11",
           "draft": false,
@@ -2350,6 +2393,35 @@
       "name": "LanCamera",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.16",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2026-12-28T12:27:10Z",
+          "assets": [
+            {
+              "name": "LanCamera-0.1.16-setup.exe",
+              "state": "uploaded",
+              "size": 116788735,
+              "digest": "sha256:88fcff89820032183dd9cff92fc12175f067e19f0863f7463cd383ae955595b9",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.16/LanCamera-0.1.16-setup.exe"
+            },
+            {
+              "name": "LanCamera-packages.json",
+              "state": "uploaded",
+              "size": 401,
+              "digest": "sha256:bbbe42dd3a07729dadde22488f5cdecdde141bceb3908fef48ef8781299b137b",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.16/LanCamera-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 185,
+              "digest": "sha256:a09eee8dd4914682a58d4b4a1a8899103b696028b4a6b7f48c2f3ed3f0a78ab5",
+              "browser_download_url": "https://github.com/KotorinChunChun/LanCamera/releases/download/v0.1.16/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.13",
           "draft": false,
