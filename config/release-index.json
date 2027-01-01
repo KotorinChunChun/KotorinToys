@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T11:22:17.5605053+00:00",
+  "generatedAt": "2027-01-01T17:24:50.5070954+00:00",
   "repositories": [
     {
       "name": "AgentTasktrayViewer",
@@ -3238,6 +3238,35 @@
       "name": "RdpManager",
       "available": true,
       "releases": [
+        {
+          "tag_name": "v0.1.5.8",
+          "draft": false,
+          "prerelease": true,
+          "published_at": "2027-01-01T15:41:43Z",
+          "assets": [
+            {
+              "name": "RdpManager-0.1.5.8-setup.exe",
+              "state": "uploaded",
+              "size": 8567653,
+              "digest": "sha256:896778ab43c5ea9c0f486aa6335fe7e3d38dfc77474ddd11c3233a531a086d6d",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.8/RdpManager-0.1.5.8-setup.exe"
+            },
+            {
+              "name": "RdpManager-packages.json",
+              "state": "uploaded",
+              "size": 407,
+              "digest": "sha256:51600a0b345e7b48c2e90da67bc20b2f9ca881ebffa331f7d8da689eea9b2553",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.8/RdpManager-packages.json"
+            },
+            {
+              "name": "SHA256SUMS",
+              "state": "uploaded",
+              "size": 96,
+              "digest": "sha256:95cf7833b4d4f459b4f571a7617131c4c8fba937aa89618c91cbaaf129b29eaa",
+              "browser_download_url": "https://github.com/KotorinChunChun/RdpManager/releases/download/v0.1.5.8/SHA256SUMS"
+            }
+          ]
+        },
         {
           "tag_name": "v0.1.5.7",
           "draft": false,
